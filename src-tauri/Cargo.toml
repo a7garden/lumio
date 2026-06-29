@@ -1,0 +1,50 @@
+[package]
+name = "lumio"
+version = "0.1.0"
+description = "Lumio — AI cinematic authoring studio"
+authors = ["Lumio"]
+edition = "2021"
+rust-version = "1.82"
+
+# Library + binary so `tauri dev` and tests both work.
+[lib]
+name = "lumio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-store = "2"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Async runtime + HTTP. reqwest with rustls avoids OpenSSL system deps.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "multipart"] }
+futures-util = "0.3"
+
+# MiniMax TTS streams over WebSocket; the webview cannot set auth headers, so
+# the Rust side owns the socket (see docs/02-integration-boundary.md).
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+
+# API-key storage in the OS keychain (macOS Keychain / Win CredManager / Secret Service).
+keyring = "3"
+
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

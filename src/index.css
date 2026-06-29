@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+/*
+ * Lumio design system — OKLCH color space.
+ *
+ * All colors are defined in the OKLCH perceptual color space for uniform
+ * lightness across hues. The same token names are used for light and dark
+ * themes; only the values change. shadcn/ui primitives consume these tokens
+ * directly (bg-background, text-foreground, border-border, …).
+ *
+ * See docs/14-theme-and-design-system.md for the full rationale and the
+ * accessibility/contrast methodology.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+
+  /* Cinematic accent ramp (chipped from the primary violet hue). */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Light theme — default root tokens. */
+:root {
+  --radius: 0.75rem;
+
+  --background: oklch(0.99 0.004 285);
+  --foreground: oklch(0.18 0.02 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0.02 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0.02 285);
+
+  --primary: oklch(0.55 0.22 285);
+  --primary-foreground: oklch(0.99 0.01 285);
+  --secondary: oklch(0.96 0.012 285);
+  --secondary-foreground: oklch(0.25 0.04 285);
+  --muted: oklch(0.96 0.01 285);
+  --muted-foreground: oklch(0.52 0.025 285);
+  --accent: oklch(0.94 0.03 295);
+  --accent-foreground: oklch(0.25 0.05 285);
+
+  --destructive: oklch(0.58 0.24 27);
+  --destructive-foreground: oklch(0.99 0.01 27);
+  --success: oklch(0.62 0.17 150);
+  --warning: oklch(0.75 0.16 70);
+
+  --border: oklch(0.9 0.012 285);
+  --input: oklch(0.9 0.012 285);
+  --ring: oklch(0.55 0.22 285);
+
+  --sidebar: oklch(0.975 0.006 285);
+  --sidebar-foreground: oklch(0.2 0.02 285);
+  --sidebar-accent: oklch(0.93 0.03 295);
+
+  --chart-1: oklch(0.55 0.22 285);
+  --chart-2: oklch(0.6 0.18 200);
+  --chart-3: oklch(0.7 0.18 150);
+  --chart-4: oklch(0.68 0.2 30);
+}
+
+/* Dark theme — opt-in via the `.dark` class on <html>. */
+.dark {
+  --background: oklch(0.155 0.014 285);
+  --foreground: oklch(0.96 0.008 285);
+  --card: oklch(0.19 0.017 285);
+  --card-foreground: oklch(0.96 0.008 285);
+  --popover: oklch(0.19 0.017 285);
+  --popover-foreground: oklch(0.96 0.008 285);
+
+  --primary: oklch(0.7 0.19 285);
+  --primary-foreground: oklch(0.16 0.02 285);
+  --secondary: oklch(0.24 0.02 285);
+  --secondary-foreground: oklch(0.96 0.008 285);
+  --muted: oklch(0.24 0.017 285);
+  --muted-foreground: oklch(0.68 0.025 285);
+  --accent: oklch(0.28 0.03 290);
+  --accent-foreground: oklch(0.96 0.008 285);
+
+  --destructive: oklch(0.65 0.22 25);
+  --destructive-foreground: oklch(0.98 0.01 25);
+  --success: oklch(0.7 0.16 150);
+  --warning: oklch(0.8 0.15 70);
+
+  --border: oklch(0.28 0.018 285);
+  --input: oklch(0.28 0.018 285);
+  --ring: oklch(0.7 0.19 285);
+
+  --sidebar: oklch(0.17 0.015 285);
+  --sidebar-foreground: oklch(0.95 0.008 285);
+  --sidebar-accent: oklch(0.26 0.028 290);
+
+  --chart-1: oklch(0.7 0.19 285);
+  --chart-2: oklch(0.7 0.16 200);
+  --chart-3: oklch(0.75 0.15 150);
+  --chart-4: oklch(0.72 0.18 30);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    color-scheme: dark light;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+      "Apple SD Gothic Neo", "Pretendard", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Thin, theme-aware scrollbars. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-border);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+}

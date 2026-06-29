@@ -1,0 +1,56 @@
+{
+  "app": {
+    "name": "Lumio",
+    "tagline": "AI 시네마틱 영화 제작 스튜디오"
+  },
+  "nav": {
+    "dashboard": "대시보드",
+    "projects": "프로젝트",
+    "references": "레퍼런스",
+    "screenplay": "시나리오",
+    "timeline": "타임라인",
+    "voices": "보이스",
+    "music": "음악",
+    "render": "렌더",
+    "settings": "설정"
+  },
+  "header": {
+    "tokenBadge": {
+      "remaining": "{{percent}}% 남음",
+      "estimating": "사용량 추정 중…",
+      "noKey": "API 키 없음",
+      "windowLabel": "5시간 윈도우: {{start}}–{{end}}",
+      "refresh": "잔액 새로고침",
+      "openSettings": "설정 열기"
+    }
+  },
+  "theme": {
+    "toggle": "테마 전환",
+    "light": "라이트",
+    "dark": "다크"
+  },
+  "language": {
+    "label": "언어",
+    "en": "English",
+    "ko": "한국어"
+  },
+  "settings": {
+    "title": "설정",
+    "apiKey": {
+      "title": "MiniMax API 키",
+      "description": "키는 운영체제 키체인에 저장되며 웹뷰를 통해 이 기기 밖으로 나가지 않습니다.",
+      "placeholder": "MiniMax API 키를 입력하세요",
+      "set": "키 저장",
+      "clear": "키 삭제",
+      "saved": "키가 저장됨",
+      "cleared": "키가 삭제됨"
+    }
+  },
+  "common": {
+    "cancel": "취소",
+    "save": "저장",
+    "generate": "생성",
+    "loading": "불러오는 중…",
+    "empty": "아직 아무것도 없습니다."
+  }
+}

@@ -1,0 +1,216 @@
+# 04 — Data Model
+
+> Canonical entity schemas for a Lumio project. TypeScript interfaces are the
+> source of truth (persisted as JSON); the Rust side mirrors the shapes it
+> touches. Projects are local-first under `$APPDATA/lumio/<projectId>/`.
+
+## Top-level project
+
+```ts
+interface Project {
+  id: string;                 // uuid
+  name: string;
+  createdAt: string;          // ISO
+  updatedAt: string;
+  locale: "en" | "ko";        // screenplay language (affects TTS + LLM)
+  aspectRatio: "16:9" | "9:16" | "2.39:1";
+  scenario: string;           // the original free-text idea
+  screenplay: Screenplay;
+  lookDev: LookDev;           // references + characters
+  timeline: Timeline;
+  assets: Asset[];            // all generated artifacts
+  voices: Voice[];            // cloned / designed / system voices in use
+  renderJobs: RenderJob[];
+}
+```
+
+## Screenplay → Scene → Shot
+
+```ts
+interface Screenplay {
+  acts: Act[];
+  rawExpand?: string;         // LLM draft before structuring
+}
+
+interface Act {
+  id: string;
+  title: string;
+  summary: string;
+  scenes: Scene[];
+}
+
+interface Scene {
+  id: string;
+  heading: string;            // "INT. COFFEE SHOP — DAY"
+  location: string;
+  timeOfDay: "day" | "night" | "dawn" | "dusk";
+  mood: string;
+  dialogue: DialogueLine[];   // ordered
+  shots: Shot[];
+  lookDevRefs: string[];      // reference ids
+}
+
+interface DialogueLine {
+  id: string;
+  characterId: string;
+  text: string;
+  direction?: string;         // "(whispering)"
+  voiceId?: string;           // assigned voice
+  audioAssetId?: string;      // synthesized speech asset
+}
+
+interface Shot {
+  id: string;
+  sceneId: string;
+  index: number;              // order in scene
+  shotType: string;           // "WIDE", "OTS", "CU", …
+  description: string;        // director's intent
+  prompt: string;             // model-ready video prompt (M3-engineered)
+  cameraCommands: string[];   // e.g. ["Push in", "Static shot"]
+  mode: "t2v" | "i2v" | "fl2v" | "s2v";
+  keyFrameAssetId?: string;   // i2v/fl2v reference image
+  lastFrameAssetId?: string;  // fl2v
+  subjectRefAssetId?: string; // s2v face
+  duration: 6 | 10;
+  resolution: "720P" | "768P" | "1080P";
+  taskId?: string;            // MiniMax task id
+  clipAssetId?: string;       // resolved local video asset
+  status: "draft" | "queued" | "generating" | "ready" | "failed";
+}
+```
+
+## Look development (references + characters)
+
+```ts
+interface LookDev {
+  characters: Character[];
+  locations: Reference[];
+  props: Reference[];
+  moodBoard: Reference[];     // color/texture references
+}
+
+interface Character {
+  id: string;
+  name: string;
+  description: string;        // appearance, costume, era
+  subjectRefAssetId?: string; // canonical face image (drives s2v consistency)
+  voiceId?: string;           // assigned MiniMax voice
+  altImages: string[];        // asset ids — variations/expressions
+}
+
+interface Reference {
+  id: string;
+  kind: "location" | "prop" | "mood";
+  prompt: string;
+  assetIds: string[];         // generated images
+  aspectRatio: string;
+}
+```
+
+## Assets
+
+```ts
+type AssetKind = "image" | "video" | "audio-speech" | "audio-music" | "sfx";
+
+interface Asset {
+  id: string;                 // local uuid; independent of MiniMax file_id
+  kind: AssetKind;
+  path: string;               // local file under project assets/
+  mime: string;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+  source: {                   // provenance
+    endpoint: string;         // e.g. "/v1/video_generation"
+    model: string;
+    fileId?: string;          // MiniMax file_id (when applicable)
+    prompt?: string;
+    taskId?: string;
+  };
+  createdAt: string;
+}
+```
+
+## Timeline
+
+```ts
+interface Timeline {
+  tracks: Track[];
+  durationMs: number;         // computed
+  fps: number;                // render fps
+}
+
+interface Track {
+  id: string;
+  kind: "video" | "dialogue" | "music" | "sfx";
+  clips: Clip[];
+  locked?: boolean;
+  muted?: boolean;
+  volume?: number;            // 0..1 (audio tracks)
+}
+
+interface Clip {
+  id: string;
+  assetId: string;            // references Asset.id
+  trackId: string;
+  startMs: number;            // timeline position
+  inMs: number;               // source in-point
+  outMs: number;              // source out-point
+  // per-clip effects (optional): transition, filter, transform, speed
+}
+```
+
+## Voices
+
+```ts
+interface Voice {
+  id: string;                 // MiniMax voice_id (system) or local id (clone)
+  label: string;
+  language: string;
+  origin: "system" | "cloned" | "designed";
+  fileId?: string;            // clone sample
+  characterId?: string;       // assigned character
+}
+```
+
+## Render
+
+```ts
+interface RenderJob {
+  id: string;
+  startedAt: string;
+  finishedAt?: string;
+  status: "queued" | "rendering" | "done" | "failed";
+  outputPath?: string;
+  ffmpegLog?: string;
+  options: { resolution: string; fps: number; format: "mp4"; codec: string };
+}
+```
+
+## Persistence layout
+
+```
+$APPDATA/lumio/
+├─ projects/
+│  └─ <projectId>/
+│     ├─ project.json        # the Project entity above
+│     ├─ screenplay.json
+│     ├─ timeline.json
+│     └─ assets/
+│        ├─ img/<assetId>.png
+│        ├─ vid/<assetId>.mp4
+│        └─ aud/<assetId>.mp3
+└─ settings.json             # non-secret preferences (theme, defaults)
+```
+
+Secrets (the API key) live in the OS keychain, **not** here.
+
+## Invariants
+
+- An `Asset` is immutable once written; regenerating creates a new asset and
+  updates the referencing `shot.clipAssetId` / `reference.assetIds`.
+- `Shot.status` is the single source of truth for generation progress; the UI
+  derives badges from it.
+- `Character.subjectRefAssetId` is what every `s2v` shot for that character
+  references — change it once to re-cast the character across the film.
+- The timeline references only local `Asset.id`s, never MiniMax download URLs.
