@@ -149,28 +149,36 @@ swallowed at the command boundary and converted to the `estimating`
 sentinel. The badge then degrades gracefully rather than freezing on stale
 data or erroring out the whole UI.
 
-### 3.2 Secondary (planned): local `usage` summation
+### 3.2 Secondary path: not implemented (despite what the code comments say)
 
 The doc comment in `src/stores/usage.ts` and the module-level note in
 `src-tauri/src/minimax/balance.rs` both describe a "local-estimate
-fallback" derived from each response's `usage` block. **That path is not
-implemented.** The command's `Err` arm returns
-`remaining_fraction: None, live: false` and stops there; nothing in
-`text.rs`, `image.rs`, `video.rs`, `speech.rs`, or `music.rs` deserializes
-a `usage` field from the response, no running total is kept on the Rust
-side, and the `minimax://token-remains` event is never emitted from
-backend code. The fallback in production today is the `estimating`
-sentinel — a transparent acknowledgement that we do not know, not a
-fabricated number.
+fallback" derived from each response's `usage` block. **That fallback does
+not exist in code.** The two comments disagree with the implementation,
+and this doc records the implementation as the truth:
 
-For pay-as-you-go keys this means the badge permanently reads
-`Estimating usage…` after the first failed refresh, and there is no
-running spent-total to display. The fix is a small one — capture `usage`
-on the response struct in each modality module, accumulate on a
-process-local counter, and emit `minimax://token-remains { live: false,
-label: "Est. <n> tokens" }` after each call. The event name and payload
-shape are already in place; the modal `usage` field is the only real
-addition. This is a design seam, not a feature.
+- `commands.rs:46-58` returns
+  `TokenRemains { remaining_fraction: None, label: "Estimating usage…", live: false }`
+  on `balance::fetch` failure. It does not compute a sum.
+- No modality module deserializes a `usage` field. `text.rs`'s
+  `ChatCompletion` keeps only `choices`; `image.rs`, `video.rs`,
+  `speech.rs`, and `music.rs` likewise. The `usage` block on MiniMax
+  responses is dropped on the floor.
+- The `minimax://token-remains` event name exists as a contract surface
+  in `src/lib/tauri.ts` (`onTokenRemainsChanged`) and is referenced by
+  `src/stores/usage.ts`'s module-load subscription, but **nothing
+  currently emits it from the backend.** A `grep` for `emit` /
+  `app.emit` in `src-tauri/src/minimax/` returns matches only in
+  `text.rs` and only for the `minimax://text-delta` event.
+
+The fallback in production today is the `Estimating usage…` sentinel —
+a transparent acknowledgement that the badge does not know. For
+pay-as-you-go keys the badge stays in that state after the first failed
+refresh; for Token-Plan keys with intermittent failures it flickers back
+to `estimating` until the next successful call. The token comments in
+`balance.rs` and `usage.ts` describe a design intent, not current
+behavior, and the next maintainer who wires up the local estimate
+should update those comments to match the implementation.
 
 ## 4. Treat the Token-Plan endpoint defensively
 
@@ -310,16 +318,17 @@ failing command. The two codes that matter for billing are documented in
 
 | Code | Meaning                                  | What the code actually does today                                                                 |
 | ---- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1008 | insufficient balance (pay-as-you-go)     | Propagates as `MiniMaxError::Api { code: 1008, message }` to the webview. **No special case.** The next `minimax_token_remains` refresh will independently fail and reassert the `estimating` badge. |
-| 2056 | usage limit exceeded (5h Token-Plan window) | Propagates as `MiniMaxError::Api { code: 2056, message }` to the webview. **No special case.** The badge's `window` field — if a previous `balance::fetch` populated it — stays on screen as a hint. |
+| 1008 | insufficient balance (pay-as-you-go)     | Propagates as `MiniMaxError::Api { code: 1008, message }` to the webview. **No special case.** No retry, no toast variant, no proactive re-poll. |
+| 2056 | usage limit exceeded (5h Token-Plan window) | Propagates as `MiniMaxError::Api { code: 2056, message }` to the webview. **No special case.** The badge's `window` field — if a prior `balance::fetch` populated it — continues to render as `5h window: HH:MM–HH:MM` in the dropdown (`token-badge.tsx:64-70`); the label is a literal time range, not a "resets at" hint. |
 
 The store does not intercept these codes. There is no Rust-side retry, no
 backoff, no proactive re-poll, and no code-specific toast copy anywhere in
 the webview. The only reactive UI tied to billing is the badge's
-`fraction < 0.15` low-quota style. The pragmatic reason for the gap:
-1008/2056 land in the same `Api` variant as 1026/1027 (sensitive content),
-and adding per-code branching in `error.rs` would have to mirror in every
-caller — not worth the complexity without concrete UX requirements.
+`fraction < 0.15` low-quota style. A 1008 or 2056 surfaces to the user
+the same way as 1026 (input sensitive), 1027 (output sensitive), and
+every other non-zero `status_code` — through the structured
+`MiniMaxError::Api { code, message }` variant and whatever generic
+generation-failure UI the calling route renders.
 
 A future refinement: when a 2056 lands, the orchestration layer could
 **proactively re-poll** `balance::fetch` and emit a fresh
