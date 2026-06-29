@@ -41,6 +41,7 @@ pub fn run() {
             commands::minimax_generate_images,
             commands::minimax_generate_video,
             commands::minimax_video_task,
+            commands::minimax_file_url,
             commands::minimax_generate_speech,
             commands::minimax_generate_music,
             commands::minimax_generate_lyrics,

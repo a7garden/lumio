@@ -6,9 +6,9 @@
 //! layer; the webview only ever sees a masked prefix.
 
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
-use crate::minimax::{balance, image, music, speech, text, video};
+use crate::minimax::{balance, files, image, music, speech, text, video};
 use crate::minimax::error::MiniMaxError;
 use crate::minimax::types::{GeneratedImage, TokenRemains, VideoTask};
 use crate::state::AppState;
@@ -47,14 +47,26 @@ pub async fn minimax_token_remains(
     state: State<'_, AppState>,
 ) -> Result<TokenRemains, MiniMaxError> {
     let key = state.require_key()?;
-    match balance::fetch(&state.http, &key).await {
-        Ok(remains) => Ok(remains),
-        Err(_) => Ok(TokenRemains {
+    Ok(balance::fetch(&state.http, &key).await.unwrap_or(TokenRemains {
+        remaining_fraction: None,
+        label: "Estimating usage…".to_string(),
+        live: false,
+        window: None,
+    }))
+}
+
+/// After any generation, push a fresh remaining-quota figure to the webview so
+/// the header badge stays live without a manual refresh. Best-effort: errors
+/// are swallowed — the badge simply keeps its last known value.
+async fn emit_remains(state: &AppState, app: &AppHandle) {
+    if let Ok(key) = state.require_key() {
+        let remains = balance::fetch(&state.http, &key).await.unwrap_or(TokenRemains {
             remaining_fraction: None,
             label: "Estimating usage…".to_string(),
             live: false,
             window: None,
-        }),
+        });
+        let _ = app.emit("minimax://token-remains", remains);
     }
 }
 
@@ -65,25 +77,33 @@ pub async fn minimax_generate_text(
     app: AppHandle,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    text::generate(&state.http, &key, req, &app).await
+    let out = text::generate(&state.http, &key, req, &app).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn minimax_generate_images(
     req: image::ImageRequest,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<Vec<GeneratedImage>, MiniMaxError> {
     let key = state.require_key()?;
-    image::generate(&state.http, &key, req).await
+    let out = image::generate(&state.http, &key, req).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn minimax_generate_video(
     req: video::VideoRequest,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    video::create(&state.http, &key, req).await
+    let out = video::create(&state.http, &key, req).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 
 #[tauri::command]
@@ -95,22 +115,40 @@ pub async fn minimax_video_task(
     video::query(&state.http, &key, &task_id).await
 }
 
+/// Resolve a MiniMax `file_id` to a temporary download URL (valid ~9h). The
+/// orchestration layer fetches this into the local asset store so the timeline
+/// references stable local paths, not ephemeral MiniMax URLs.
+#[tauri::command]
+pub async fn minimax_file_url(
+    file_id: String,
+    state: State<'_, AppState>,
+) -> Result<String, MiniMaxError> {
+    let key = state.require_key()?;
+    files::retrieve(&state.http, &key, &file_id).await
+}
+
 #[tauri::command]
 pub async fn minimax_generate_speech(
     req: speech::SpeechRequest,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    speech::generate(&state.http, &key, req).await
+    let out = speech::generate(&state.http, &key, req).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 
 #[tauri::command]
 pub async fn minimax_generate_music(
     req: music::MusicRequest,
     state: State<'_, AppState>,
+    app: AppHandle,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    music::generate(&state.http, &key, req).await
+    let out = music::generate(&state.http, &key, req).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 
 #[tauri::command]

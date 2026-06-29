@@ -80,6 +80,39 @@ Shots generate **in parallel** (within rate limits); progress streams over
 `minimax://video-task`. A failed/unsatisfactory shot regenerates with an edited
 prompt — only that shot re-runs. See [08 — Video Generation](08-video-generation.md).
 
+## Cross-cutting — Visual continuity across shots
+
+Character consistency (Phase 3 s2v) keeps a *face* on-model, but two
+independently generated consecutive shots will still diverge in lighting,
+camera angle, and environment — the difference between a film and a sequence
+of clips. Lumio addresses this at the shot-chain level using capabilities
+already documented in [03 — API Reference](03-minimax-api-reference.md):
+
+- **Scene environment seeding.** Every shot in a scene may derive from the
+  same locked `Scene.environmentSeedAssetId` (a location look-dev image) via
+  **i2v**, so environment and lighting stay coherent across cuts even without
+  frame-chaining.
+- **i2v chaining.** The **last frame of shot N** becomes shot N+1's
+  `firstFrameAssetId` (i2v `first_frame_image`), so the next shot inherits the
+  visual state at the cut. Set `Shot.chaining: "i2v"`.
+- **fl2v chaining.** Shot N's last frame as `firstFrameAssetId` **plus** a
+  directed end key frame as `lastFrameAssetId` (fl2v), controlling both the
+  entry and exit state for a designed transition. Set `Shot.chaining: "fl2v"`.
+
+**Prerequisite:** extracting a clip's last frame requires the asset pipeline
+(`file_id` → local MP4) and an FFmpeg frame grab
+(`ffmpeg -sseof -0.1 -i clip.mp4 -vframes 1 last.png`); both depend on the
+[asset-resolution](02-integration-boundary.md#asset-resolution) and
+[render](11-timeline-and-rendering.md) infrastructure.
+
+**Known limitation:** chaining buys *visual/environment* continuity, not
+*performance* continuity — an actor's motion does not carry across a cut, and
+lip-sync (dialogue vs. generated mouth motion) remains unsolved. Chaining
+reduces, but does not eliminate, the "disconnected clips" problem.
+
+See [04 — Data Model](04-data-model.md#screenplay--scene--shot) for the
+`Shot.chaining` and `Scene.environmentSeedAssetId` fields.
+
 ## Phase 5 — Dialogue & narration (speech)
 
 **Input:** `Scene.dialogue` + `Character.voiceId`. **Output:** speech assets.

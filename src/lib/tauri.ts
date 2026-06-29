@@ -167,7 +167,8 @@ export interface SpeechRequest {
 }
 
 export async function generateSpeech(req: SpeechRequest): Promise<string> {
-  /** Returns the local audio asset id. */
+  // Returns a temp file path; the orchestration layer relocates it into the
+  // project asset store (docs/02-integration-boundary.md#asset-resolution).
   return invoke("minimax_generate_speech", { req });
 }
 
@@ -186,10 +187,22 @@ export interface MusicRequest {
 }
 
 export async function generateMusic(req: MusicRequest): Promise<string> {
-  /** Returns the local audio asset id. */
+  // Returns a MiniMax audio URL or task id (orchestration resolves + persists
+  // a local asset — not yet wired; see docs/10-music-generation.md).
   return invoke("minimax_generate_music", { req });
 }
 
 export async function generateLyrics(theme: string): Promise<string> {
   return invoke("minimax_generate_lyrics", { theme });
+}
+
+// --- Asset resolution -------------------------------------------------------
+
+/**
+ * Resolve a MiniMax `file_id` (e.g. from a completed video task) to a
+ * temporary download URL valid ~9h. The orchestration layer fetches this into
+ * the local asset store so the timeline references stable local paths.
+ */
+export async function getFileUrl(fileId: string): Promise<string> {
+  return invoke("minimax_file_url", { fileId });
 }

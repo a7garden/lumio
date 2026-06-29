@@ -21,6 +21,15 @@ interface Project {
   assets: Asset[];            // all generated artifacts
   voices: Voice[];            // cloned / designed / system voices in use
   renderJobs: RenderJob[];
+  budget?: ProjectBudget;      // spend cap; see docs/12 §7
+}
+```
+
+```ts
+interface ProjectBudget {
+  limitUsd: number;            // user-set spend cap for this project
+  spentUsd: number;            // running actual, debited per Asset
+  hardStop: boolean;           // block generations when spent >= limit
 }
 ```
 
@@ -48,6 +57,7 @@ interface Scene {
   dialogue: DialogueLine[];   // ordered
   shots: Shot[];
   lookDevRefs: string[];      // reference ids
+  environmentSeedAssetId?: string; // locked location image; i2v seed for all shots (continuity; docs/05)
 }
 
 interface DialogueLine {
@@ -68,6 +78,7 @@ interface Shot {
   prompt: string;             // model-ready video prompt (M3-engineered)
   cameraCommands: string[];   // e.g. ["Push in", "Static shot"]
   mode: "t2v" | "i2v" | "fl2v" | "s2v";
+  chaining: "none" | "i2v" | "fl2v"; // how this shot inherits the prior shot's visual state (docs/05)
   keyFrameAssetId?: string;   // i2v/fl2v reference image
   lastFrameAssetId?: string;  // fl2v
   subjectRefAssetId?: string; // s2v face
@@ -120,6 +131,7 @@ interface Asset {
   width?: number;
   height?: number;
   durationMs?: number;
+  costUsd?: number;           // actual cost debited to Project.budget (docs/12 §7)
   source: {                   // provenance
     endpoint: string;         // e.g. "/v1/video_generation"
     model: string;
@@ -214,3 +226,8 @@ Secrets (the API key) live in the OS keychain, **not** here.
 - `Character.subjectRefAssetId` is what every `s2v` shot for that character
   references — change it once to re-cast the character across the film.
 - The timeline references only local `Asset.id`s, never MiniMax download URLs.
+- `Shot.chaining` decides how a shot inherits the previous shot's ending
+  visual state (i2v = last-frame seed; fl2v = last-frame + directed end frame);
+  see [05 — Movie Pipeline](05-movie-pipeline.md#cross-cutting--visual-continuity-across-shots).
+- Every completed generation debits `Project.budget.spentUsd` via
+  `Asset.costUsd`; with `hardStop`, generation is blocked at the limit.

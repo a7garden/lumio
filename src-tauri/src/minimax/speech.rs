@@ -9,11 +9,18 @@
 //!
 //! Voice selection, cloning, and design are covered in docs/09-speech-and-dialogue.md.
 
+use std::time::Duration;
+
 use serde::Deserialize;
 use serde_json::json;
 
 use crate::minimax::client::{api_base, auth_headers, ws_base};
 use crate::minimax::error::MiniMaxError;
+
+/// Connect/task_start/task_continue ack timeout, and the hard cap on the audio
+/// drain loop (guards against a server that never sends `is_final`).
+const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,12 +67,20 @@ pub async fn synth_ws(
 
     let (mut ws, _) = connect_async(rq).await?;
 
-    // 1. Wait for the `connected_success` greeting.
-    if let Some(Ok(Message::Text(t))) = ws.next().await {
-        let v: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
-        if v.get("event").and_then(|e| e.as_str()) != Some("connected_success") {
-            return Err(MiniMaxError::WebSocket("handshake failed".into()));
-        }
+    // 1. Wait for the `connected_success` greeting — any other first frame,
+    //    a closed socket, or a timeout is fatal (previously this proceeded on a
+    //    missing greeting, sending task_start to a dead/erroring socket).
+    let greeting = tokio::time::timeout(HANDSHAKE_TIMEOUT, ws.next())
+        .await
+        .map_err(|_| MiniMaxError::WebSocket("connected_success timeout".into()))?
+        .ok_or_else(|| MiniMaxError::WebSocket("socket closed before greeting".into()))??;
+    let gt = match greeting {
+        Message::Text(t) => t,
+        other => return Err(MiniMaxError::WebSocket(format!("unexpected greeting: {other:?}"))),
+    };
+    let gv: serde_json::Value = serde_json::from_str(&gt).unwrap_or_default();
+    if gv.get("event").and_then(|e| e.as_str()) != Some("connected_success") {
+        return Err(MiniMaxError::WebSocket(format!("handshake failed: {gt}")));
     }
 
     // 2. task_start — configure voice + audio settings.
@@ -87,30 +102,56 @@ pub async fn synth_ws(
         }
     }).to_string().into())).await?;
 
+    // 2b. Await the `task_started` acknowledgement before sending text. The
+    //     official flow gates task_continue on this; skipping it could send
+    //     text before the task is ready.
+    let ack = tokio::time::timeout(HANDSHAKE_TIMEOUT, ws.next())
+        .await
+        .map_err(|_| MiniMaxError::WebSocket("task_started ack timeout".into()))?
+        .ok_or_else(|| MiniMaxError::WebSocket("socket closed before task_started".into()))??;
+    if let Message::Text(t) = ack {
+        let v: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
+        if v.get("event").and_then(|e| e.as_str()) != Some("task_started") {
+            return Err(MiniMaxError::WebSocket(format!("task not started: {t}")));
+        }
+    }
+
     // 3. task_continue — send the text to synthesize.
     ws.send(Message::Text(json!({
         "event": "task_continue",
         "text": req.text
     }).to_string().into())).await?;
 
-    // 4. Drain audio frames until `is_final`.
+    // 4. Drain audio frames until `is_final`, with a hard timeout and explicit
+    //    detection of server `task_error` frames (previously swallowed silently).
     let mut audio: Vec<u8> = Vec::new();
-    while let Some(msg) = ws.next().await {
-        let Message::Text(t) = msg? else { continue };
-        let v: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
-        if let Some(hex) = v.pointer("/data/audio").and_then(|a| a.as_str()) {
-            audio.extend(hex_decode(hex));
+    let drain = async {
+        while let Some(msg) = ws.next().await {
+            let Message::Text(t) = msg? else {
+                continue;
+            };
+            let v: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
+            if v.get("event").and_then(|e| e.as_str()) == Some("task_error") {
+                return Err(MiniMaxError::WebSocket(format!("server task_error: {t}")));
+            }
+            if let Some(hex) = v.pointer("/data/audio").and_then(|a| a.as_str()) {
+                audio.extend(hex_decode(hex));
+            }
+            if v.get("is_final").and_then(|f| f.as_bool()) == Some(true) {
+                return Ok(());
+            }
         }
-        if v.get("is_final").and_then(|f| f.as_bool()) == Some(true) {
-            break;
-        }
-    }
+        Err(MiniMaxError::WebSocket("stream ended without is_final".into()))
+    };
+    tokio::time::timeout(DRAIN_TIMEOUT, drain)
+        .await
+        .map_err(|_| MiniMaxError::WebSocket("audio drain timed out".into()))??;
 
     // 5. Finish + close.
     let _ = ws.send(Message::Text(json!({ "event": "task_finish" }).to_string().into())).await;
     let _ = ws.close(None).await;
 
-    // Persist to the OS temp dir; the timeline layer relocates it into the
+    // Persist to the OS temp dir; the orchestration layer relocates it into the
     // project's asset store. The returned path is the "asset id".
     let id = uuid::Uuid::new_v4();
     let path = std::env::temp_dir().join(format!("lumio-speech-{id}.mp3"));
@@ -135,7 +176,7 @@ pub async fn create_async(
         "voice_setting": {
             "voice_id": req.voice_id,
             "speed": req.speed.unwrap_or(1.0),
-            "vol": 10,
+            "vol": 1.0,
             "pitch": req.pitch.unwrap_or(0)
         },
         "audio_setting": {

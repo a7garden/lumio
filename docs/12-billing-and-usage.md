@@ -283,29 +283,42 @@ The state machine in `usage.ts` is intentionally tiny: `hasApiKey` plus
 known good value stays in place — the badge degrades to `estimating`
 *because the value is null*, not because a thrown error was rendered.
 
-## 7. Per-call cost surfacing and budget alerts (not built)
+## 7. Cost estimation & project budget (not built)
 
-Two flows are commonly assumed to exist in a "billing & usage" surface.
-**Neither is implemented.**
+The user pays per generation on their own key. Video (1080P Hailuo) is the
+dominant cost; a 50-shot film can silently exhaust a balance. The capabilities
+below close that gap. **None is implemented**; the design is fixed here.
 
-- **Per-call cost toast.** A toast that shows the delta a single generation
-  just cost would be useful, but the `usage` block is not even parsed by
-  any of the modality modules in `src-tauri/src/minimax/`, so there is no
-  number to display. Adding it is a matter of deserializing `usage` into
-  each response struct, choosing a unit (M3 input/output tokens, image-01
-  steps, Hailuo seconds, speech characters, music duration), normalizing
-  to a comparable figure, and emitting either the `minimax://token-remains`
-  event with `live: false` or a parallel `minimax://cost-delta`. None of
-  this is in the codebase.
-- **Budget alert thresholds.** Settings does not currently expose a
-  `lowQuotaThreshold` or a `dailyBudget` field. The 0.15 ring on the badge
-  is the only reactive budget UI, and its threshold is hard-coded in
-  `token-badge.tsx`. A watcher that toasts on threshold crossings would
-  compose trivially on top of `useUsage` once a setting exists, but the
-  setting does not exist.
+### 7.1 A client-side cost model (no estimate API)
 
-Both are future work; this section exists to make the gap explicit so
-that readers do not assume the seams are wired.
+There is **no pre-call cost-estimate endpoint for media** — MiniMax only offers
+`/responses-input-tokens` for text. Media pricing is fixed and published
+([pay-as-you-go pricing](https://platform.minimax.io/docs/guides/pricing-paygo)):
+video per clip by resolution x duration, image per image, music per second/song,
+speech per character. Lumio therefore ships a **local pricing table** and
+computes a deterministic pre-generation estimate — no API call required.
+
+### 7.2 Pre-generation estimate (planned)
+
+Before firing a batch (one shot, a scene, or the whole film), Lumio shows the
+projected cost on the generate confirmation (e.g. "Scene 3: 6 shots x 1080P/6s
+~ $X.XX"), gated by the project budget.
+
+### 7.3 Per-project budget cap (planned)
+
+`Project.budget` (`{ limitUsd, spentUsd, hardStop }`) caps spend. Each
+completed generation debits `spentUsd` via the per-asset cost ledger
+(`Asset.costUsd`, computed from the local model and corroborated by response
+`usage` where available). Crossing a soft threshold warns; with `hardStop`,
+further generations are blocked until the budget is raised — preventing a
+runaway render from draining the account.
+
+### 7.4 Where it plugs in
+
+This composes on existing plumbing: the local-usage summation (§3.2, once
+implemented) feeds `spentUsd`; the `minimax://token-remains` emit (once wired)
+refreshes the badge; `token-badge.tsx`'s 0.15 ring is the first reactive budget
+UI and generalizes into the budget watcher.
 
 ## 8. Error-code handling: 1008 and 2056
 

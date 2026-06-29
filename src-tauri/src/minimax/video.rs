@@ -137,16 +137,26 @@ pub async fn query(
 
     let succeeded = resp.status == "Success";
     let failed = resp.status == "Fail";
-    resp.base_resp.ok_or_error().ok();
+
+    // Surface the server's reason (e.g. 1027 sensitive output) instead of a
+    // generic "failed" string. base_resp is inspected for transport-level
+    // errors even on non-Fail statuses.
+    let error_message = if failed {
+        Some(if resp.base_resp.status_code != 0 {
+            format!("video failed [{}]: {}", resp.base_resp.status_code, resp.base_resp.status_msg)
+        } else {
+            "Video generation failed".to_string()
+        })
+    } else if resp.base_resp.status_code != 0 {
+        Some(format!("[{}]: {}", resp.base_resp.status_code, resp.base_resp.status_msg))
+    } else {
+        None
+    };
 
     Ok(VideoTask {
         task_id: resp.task_id,
         status: resp.status,
         asset_id: if succeeded { resp.file_id.clone() } else { None },
-        error_message: if failed {
-            Some("Video generation failed".to_string())
-        } else {
-            None
-        },
+        error_message,
     })
 }
