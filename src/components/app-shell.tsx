@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -22,13 +22,9 @@ import { NotificationBell } from "@/components/notification/notification-center"
 import { JobToast } from "@/components/notification/job-toast";
 import { useJobs } from "@/stores/jobs";
 import { useProjects } from "@/stores/projects";
+import { useExpand } from "@/stores/expand";
 import { cn } from "@/lib/utils";
-/**
- * Pipeline phases. These only make sense in the context of an open project, so
- * when none is selected they render as inert, muted placeholders (discovery
- * without navigation) while each route's own `<NoProject/>` remains as a safety
- * net for direct hash access.
- */
+import { computeProjectProgress, type PipelineProgress, type StepState } from "@/lib/project-progress";
 const PIPELINE = [
   { to: "/style", icon: Palette, key: "nav.style" },
   { to: "/references", icon: Images, key: "nav.references" },
@@ -40,7 +36,7 @@ const PIPELINE = [
   { to: "/render", icon: MonitorPlay, key: "nav.render" },
 ] as const;
 
-function linkClass(active: boolean) {
+ function linkClass(active: boolean) {
   return cn(
     "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
     active
@@ -48,14 +44,41 @@ function linkClass(active: boolean) {
       : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
   );
 }
+function PipelineStepBadge({ state }: { state: StepState }) {
+  const styles: Record<StepState["kind"], { ring: string; glyph: string; label: string }> = {
+    done:    { ring: "border-success/40 bg-success/10 text-success",                 glyph: "✓", label: "Done" },
+    active:  { ring: "border-primary/50 bg-primary/15 text-primary",                 glyph: "•", label: "Active" },
+    pending: { ring: "border-border bg-transparent text-muted-foreground/50",         glyph: "○", label: "Pending" },
+  };
+  const s = styles[state.kind];
+  return (
+    <span
+      aria-label={s.label}
+      title={state.detail ?? s.label}
+      className={cn("inline-flex h-5 min-w-[20px] items-center justify-center rounded-full border px-1.5 text-[10px] font-medium", s.ring)}
+    >
+      {s.glyph}
+    </span>
+  );
+}
 
 /** Top-level application chrome: sidebar navigation + header bar. */
 export function AppShell() {
   const { t } = useTranslation();
   const bootstrap = useProjects((s) => s.bootstrap);
-  const hasProject = useProjects((s) => s.current !== null);
+  const current = useProjects((s) => s.current);
+  const hasProject = current !== null;
   const booting = useProjects((s) => s.booting);
   const hydrateJobs = useJobs((s) => s.hydrate);
+  const expandPhase = useExpand((s) => s.phase);
+  const progress: PipelineProgress | null = useMemo(
+    () => (current ? computeProjectProgress(current) : null),
+    [current],
+  );
+  const stepStates: StepState[] | null = useMemo(
+    () => (progress ? progress.steps(expandPhase) : null),
+    [progress, expandPhase],
+  );
 
   // Load the project list and restore the last-opened project on app start.
   useEffect(() => {
@@ -83,11 +106,13 @@ export function AppShell() {
             {t("nav.pipeline")}
           </div>
 
-          {PIPELINE.map(({ to, icon: Icon, key }) =>
-            hasProject ? (
+          {PIPELINE.map(({ to, icon: Icon, key }, i) => {
+            const step = stepStates?.[i];
+            return hasProject ? (
               <NavLink key={to} to={to} className={({ isActive }) => linkClass(isActive)}>
                 <Icon className="h-4 w-4" />
-                {t(key)}
+                <span className="flex-1">{t(key)}</span>
+                {step ? <PipelineStepBadge state={step} /> : null}
               </NavLink>
             ) : (
               <div
@@ -97,10 +122,10 @@ export function AppShell() {
                 className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground/40"
               >
                 <Icon className="h-4 w-4" />
-                {t(key)}
+                <span className="flex-1">{t(key)}</span>
               </div>
-            ),
-          )}
+            );
+          })}
 
           <div className="flex-1" />
 

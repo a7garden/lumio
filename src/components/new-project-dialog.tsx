@@ -68,20 +68,17 @@ export function NewProjectDialog({
       setVisualDirection(DEFAULT_VISUAL_DIRECTION);
       setPresetId(undefined);
       setError(null);
+      setBusy(false);
     }
   }, [open]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!scenario.trim()) {
-      setError(t("project.error.scenarioRequired"));
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
       await create({
-        name: name.trim() || scenario.slice(0, 48),
+        name: name.trim() || scenario.trim().slice(0, 48) || t("project.untitled"),
         locale,
         aspectRatio,
         scenario: scenario.trim(),
@@ -115,14 +112,15 @@ export function NewProjectDialog({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="project-scenario">{t("project.form.scenario")}</Label>
+            <Label htmlFor="project-synopsis">{t("project.form.synopsis")}</Label>
             <Textarea
-              id="project-scenario"
+              id="project-synopsis"
               value={scenario}
               onChange={(e) => setScenario(e.target.value)}
-              placeholder={t("project.form.scenarioPlaceholder")}
+              placeholder={t("project.form.synopsisPlaceholder")}
               rows={5}
             />
+            <p className="text-xs text-muted-foreground">{t("project.form.synopsisOptional")}</p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -138,7 +136,6 @@ export function NewProjectDialog({
                 </SelectContent>
               </Select>
             </div>
-
             <div className="flex flex-col gap-1.5">
               <Label>{t("project.form.aspectRatio")}</Label>
               <Select value={aspectRatio} onValueChange={(v) => setAspectRatio(v as AspectRatio)}>

@@ -12,12 +12,12 @@
     "setUpDescription": "시작하려면 설정에서 MiniMax API 키를 추가하세요.",
     "startProject": "프로젝트 시작",
     "startProjectDescription": "새 영화를 만들거나 위 프로젝트 스위처에서 기존 프로젝트를 여세요.",
-    "noScenario": "아직 작성된 시나리오가 없습니다.",
+    "noSynopsis": "아직 시놉시스가 없습니다.",
     "updated": "최근 수정 {{date}}",
     "overview": "프로덕션 개요",
     "shotPipeline": "샷 파이프라인",
     "shotPipelineReady": "{{ready}} / {{total}} 샷 완료",
-    "shotPipelineEmpty": "아직 샷이 없습니다. 시나리오를 확장하세요.",
+    "shotPipelineEmpty": "아직 샷이 없습니다. 각본을 생성하세요.",
     "content": "콘텐츠",
     "scenes": "씬",
     "dialogue": "대사",
@@ -49,7 +49,7 @@
     "projects": "프로젝트",
     "references": "레퍼런스",
     "style": "스타일",
-    "screenplay": "시나리오",
+    "screenplay": "각본",
     "shots": "샷",
     "timeline": "타임라인",
     "voices": "보이스",
@@ -158,11 +158,11 @@
   },
   "project": {
     "title": "프로젝트",
-    "subtitle": "각 프로젝트는 하나의 영화입니다 — 시나리오부터 완성된 MP4까지.",
+    "subtitle": "각 프로젝트는 하나의 영화입니다 — 시놉시스부터 완성된 MP4까지.",
     "new": "새 프로젝트",
     "untitled": "제목 없음",
     "empty": "아직 프로젝트가 없습니다. 새로 만들어 시작하세요.",
-    "noScenario": "아직 시나리오가 없습니다.",
+    "noSynopsis": "아직 시놉시스가 없습니다.",
     "shotCount": "샷 {{count}}개",
     "delete": "삭제",
     "aspectRatio": {
@@ -172,11 +172,12 @@
     },
     "form": {
       "title": "새 프로젝트",
-      "description": "영화를 한두 문장으로 설명하세요. Lumio가 구조화된 시나리오로 확장합니다.",
+      "description": "이야기를 한두 문장으로 적어주세요. 다음 화면에서 시놉시스를 다듬은 뒤 Lumio가 구조화된 각본으로 확장합니다.",
       "name": "이름",
       "namePlaceholder": "선택 사항 프로젝트 이름",
-      "scenario": "시나리오",
-      "scenarioPlaceholder": "네온 다이너에서의 빗속 재회…",
+      "synopsis": "시놉시스",
+      "synopsisPlaceholder": "네온 다이너에서의 빗속 재회…",
+      "synopsisOptional": "선택 — 다음 화면에서 시놉시스를 써도 됩니다.",
       "locale": "언어",
       "aspectRatio": "화면비",
       "visualStyle": "비주얼 스타일",
@@ -184,7 +185,7 @@
       "create": "프로젝트 만들기"
     },
     "error": {
-      "scenarioRequired": "먼저 시나리오를 작성하세요."
+      "createFailed": "프로젝트를 만들 수 없습니다: {{error}}"
     },
     "switcher": {
       "label": "프로젝트",
@@ -208,12 +209,18 @@
     }
   },
   "screenplay": {
-    "subtitle": "시나리오 → MiniMax-M3로 구조화된 각본.",
-    "expand": "각본 확장",
-    "scenarioTitle": "시나리오",
-    "scenarioDescription": "영화의 뿌리가 되는 자유 텍스트 아이디어입니다.",
-    "scenarioPlaceholder": "만들고 싶은 이야기를 설명하세요…",
-    "empty": "아직 각본이 없습니다. 시나리오를 확장하여 시작하세요.",
+    "subtitle": "시놉시스 → MiniMax-M3로 구조화된 각본.",
+    "expand": "각본 생성",
+    "regenerate": "재생성",
+    "resume": "이어서",
+    "startOver": "처음부터",
+    "heroTitle": "이 영화의 시놉시스를 쓰세요",
+    "heroDescription": "시놉시스는 영화가 자라나는 자유 텍스트 이야기입니다. 한두 문장부터 몇 문단까지 — 씨앗을 적으면 Lumio가 액트, 씬, 샷, 음악 브리프로 확장합니다.",
+    "synopsisTitle": "시놉시스",
+    "synopsisDescription": "영화의 뿌리가 되는 자유 텍스트 아이디어입니다.",
+    "synopsisPlaceholder": "만들고 싶은 이야기를 설명하세요…",
+    "synopsisLocked": "각본이 확정됐습니다. 시놉시스를 수정하면 다시 시작합니다.",
+    "empty": "시놉시스를 쓰고 각본 생성 버튼을 누르세요.",
     "mode": {
       "t2v": "텍스트→영상",
       "i2v": "이미지→영상",
@@ -237,6 +244,11 @@
     },
     "warning": {
       "truncated": "토큰 한도로 인해 각본 출력이 잘렸습니다 — 결과가 불완전할 수 있습니다. 설정 → 생성 프리셋에서 텍스트 최대 토큰을 늘려서 다시 시도하세요."
+    },
+    "partial": {
+      "title": "확장 미완료",
+      "description": "일부 스테이지가 끝나지 않았습니다. 이어서 하면 끝난 부분은 유지되고, 처음부터 하면 새로 시작합니다.",
+      "failedStages": "{{count}}개 스테이지가 실패했습니다."
     },
     "liveDraft": "각본을 확장하는 중…",
     "liveDraftHint": "MiniMax-M3의 실시간 초안(원본). 확장이 끝나면 아래에 구조화된 트리가 표시됩니다."

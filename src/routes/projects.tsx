@@ -78,7 +78,7 @@ export function ProjectsPage() {
                     <Badge variant="outline">{p.aspectRatio}</Badge>
                   </div>
                   <CardDescription className="line-clamp-2">
-                    {p.scenario || t("project.noScenario")}
+                    {p.scenario || t("project.noSynopsis")}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>

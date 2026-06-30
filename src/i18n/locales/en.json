@@ -12,12 +12,12 @@
     "setUpDescription": "Add your MiniMax API key in Settings to begin.",
     "startProject": "Start a project",
     "startProjectDescription": "Create a new film or open one from the project switcher above.",
-    "noScenario": "No scenario written yet.",
+    "noSynopsis": "No synopsis yet.",
     "updated": "Updated {{date}}",
     "overview": "Production overview",
     "shotPipeline": "Shot pipeline",
     "shotPipelineReady": "{{ready}} / {{total}} shots ready",
-    "shotPipelineEmpty": "No shots yet. Expand your screenplay to begin.",
+    "shotPipelineEmpty": "No shots yet. Generate the screenplay to begin.",
     "content": "Content",
     "scenes": "Scenes",
     "dialogue": "Dialogue",
@@ -157,11 +157,11 @@
   },
   "project": {
     "title": "Projects",
-    "subtitle": "Each project is a film — from scenario to rendered MP4.",
+    "subtitle": "Each project is a film — from synopsis to rendered MP4.",
     "new": "New project",
     "untitled": "Untitled",
     "empty": "No projects yet. Start a new one to begin.",
-    "noScenario": "No scenario written yet.",
+    "noSynopsis": "No synopsis yet.",
     "shotCount": "{{count}} shots",
     "delete": "Delete",
     "aspectRatio": {
@@ -171,11 +171,12 @@
     },
     "form": {
       "title": "New project",
-      "description": "Describe your film in a sentence or two. Lumio expands it into a structured screenplay.",
+      "description": "Write the story in a sentence or two. You can flesh it out on the next screen before Lumio expands it into a structured screenplay.",
       "name": "Name",
       "namePlaceholder": "Optional project name",
-      "scenario": "Scenario",
-      "scenarioPlaceholder": "A rain-soaked reunion in a neon diner…",
+      "synopsis": "Synopsis",
+      "synopsisPlaceholder": "A rain-soaked reunion in a neon diner…",
+      "synopsisOptional": "Optional — you can also write the synopsis on the next screen.",
       "locale": "Language",
       "aspectRatio": "Aspect ratio",
       "visualStyle": "Visual style",
@@ -183,7 +184,7 @@
       "create": "Create project"
     },
     "error": {
-      "scenarioRequired": "Write a scenario first."
+      "createFailed": "Could not create project: {{error}}"
     },
     "switcher": {
       "label": "Projects",
@@ -207,12 +208,18 @@
     }
   },
   "screenplay": {
-    "subtitle": "Scenario → structured screenplay via MiniMax-M3.",
-    "expand": "Expand screenplay",
-    "scenarioTitle": "Scenario",
-    "scenarioDescription": "The free-text idea your film grows from.",
-    "scenarioPlaceholder": "Describe the story you want to make…",
-    "empty": "No screenplay yet. Expand your scenario to begin.",
+    "subtitle": "Synopsis → structured screenplay via MiniMax-M3.",
+    "expand": "Generate screenplay",
+    "regenerate": "Regenerate",
+    "resume": "Resume",
+    "startOver": "Start over",
+    "heroTitle": "Write the synopsis for this film",
+    "heroDescription": "The synopsis is the free-text story your film grows from. Write the seed — a few sentences to a few paragraphs — and Lumio will expand it into acts, scenes, shots, and a music brief.",
+    "synopsisTitle": "Synopsis",
+    "synopsisDescription": "The free-text idea your film grows from.",
+    "synopsisPlaceholder": "Describe the story you want to make…",
+    "synopsisLocked": "Screenplay locked in. Edit your synopsis to start over.",
+    "empty": "Write a synopsis, then press Generate screenplay.",
     "mode": {
       "t2v": "Text→Video",
       "i2v": "Image→Video",
@@ -236,6 +243,11 @@
     },
     "warning": {
       "truncated": "Screenplay output was truncated by the token limit — the result may be incomplete. Increase the Text max tokens preset (Settings → Generation presets) for a full expansion."
+    },
+    "partial": {
+      "title": "Expansion incomplete",
+      "description": "Some stages didn't finish. Resume to keep what's done, or start over.",
+      "failedStages": "{{count}} stage(s) failed."
     },
     "liveDraft": "Expanding screenplay…",
     "liveDraftHint": "Live draft from MiniMax-M3 (raw). The structured tree appears below once expansion completes."

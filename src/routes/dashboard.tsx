@@ -132,7 +132,7 @@ function ProjectOpenDashboard({ project }: { project: Project }) {
         </p>
       ) : (
         <p className="mt-3 text-sm italic text-muted-foreground">
-          {t("dashboard.noScenario")}
+          {t("project.noSynopsis")}
         </p>
       )}
 
@@ -496,7 +496,7 @@ function RecentProjectRow({
           {project.name || t("project.untitled")}
         </div>
         <div className="truncate text-xs text-muted-foreground">
-          {project.scenario || t("project.noScenario")}
+          {project.scenario || t("project.noSynopsis")}
         </div>
       </div>
       <Badge variant="outline" className="shrink-0">{project.aspectRatio}</Badge>
