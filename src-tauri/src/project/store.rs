@@ -26,8 +26,8 @@ use tauri::{AppHandle, Manager};
 
 use crate::project::error::ProjectError;
 use crate::project::model::{
-    AspectRatio, Asset, Locale, LookDev, Project, ProjectSummary, Screenplay, Timeline,
-    VisualDirection, Voice,
+    Act, AspectRatio, Asset, Locale, LookDev, MusicBrief, Outline, Project, ProjectSummary,
+    Screenplay, Timeline, VisualDirection, Voice,
 };
 
 const PROJECT_DIR: &str = "lumio";
@@ -40,6 +40,8 @@ const SCREENPLAY_FILE: &str = "screenplay.json";
 const LOOKDEV_FILE: &str = "lookdev.json";
 const TIMELINE_FILE: &str = "timeline.json";
 const VOICES_FILE: &str = "voices.json";
+const OUTLINE_FILE: &str = "outline.json";
+const MUSIC_BRIEF_FILE: &str = "music_brief.json";
 
 /// Root of all Lumio projects on this device.
 fn projects_root(app: &AppHandle) -> Result<PathBuf, ProjectError> {
@@ -119,6 +121,8 @@ pub fn store_create(
         voices: Vec::new(),
         render_jobs: Vec::new(),
         presets: None,
+        outline: None,
+        music_brief: None,
     };
 
     let dir = project_dir(app, &id)?;
@@ -202,8 +206,105 @@ pub fn store_open(app: &AppHandle, id: &str) -> Result<Project, ProjectError> {
     layer_json(&dir.join(LOOKDEV_FILE), |v: LookDev| project.look_dev = v)?;
     layer_json(&dir.join(TIMELINE_FILE), |v: Timeline| project.timeline = v)?;
     layer_json(&dir.join(VOICES_FILE), |v: Vec<Voice>| project.voices = v)?;
+    layer_json(&dir.join(OUTLINE_FILE), |v: Outline| project.outline = Some(v))?;
+    layer_json(&dir.join(MUSIC_BRIEF_FILE), |v: MusicBrief| project.music_brief = Some(v))?;
     layer_json(&dir.join(MANIFEST_FILE), |v: Vec<Asset>| project.assets = v)?;
+
+    // Pipeline v1 migration (doc 19): if no flag file and screenplay has acts
+    // but no per-act directory, extract acts to per-act files non-destructively.
+    let acts_dir = dir.join("screenplay").join("acts");
+    let flag = dir.join(".lumio-pipeline-v1");
+    if !flag.exists() && !acts_dir.exists() && !project.screenplay.acts.is_empty() {
+        if let Err(e) = migrate_pipeline_v1(&dir, &project) {
+            // Non-destructive: don't write flag on failure. Legacy partials are untouched.
+            eprintln!("pipeline v1 migration skipped: {e}");
+        } else {
+            let _ = fs::write(&flag, b"1");
+        }
+    }
+
+    // Authority assembly: if per-act files exist, they override screenplay.json.
+    if acts_dir.exists() {
+        let mut assembled = Vec::new();
+        if let Ok(entries) = fs::read_dir(&acts_dir) {
+            let mut acts: Vec<Act> = entries
+                .filter_map(|e| e.ok())
+                .filter_map(|e| {
+                    let bytes = fs::read(e.path()).ok()?;
+                    serde_json::from_slice(&bytes).ok()
+                })
+                .collect();
+            // Order by outline act sequence if available, otherwise by id.
+            if let Some(outline) = &project.outline {
+                let order: Vec<&str> = outline.acts.iter().map(|a| a.id.as_str()).collect();
+                acts.sort_by_key(|a| order.iter().position(|id| id == &a.id).unwrap_or(usize::MAX));
+            } else {
+                acts.sort_by(|a, b| a.id.cmp(&b.id));
+            }
+            assembled = acts;
+        }
+        if !assembled.is_empty() {
+            project.screenplay.acts = assembled;
+        }
+    }
+
     Ok(project)
+}
+
+/// One-shot non-destructive migration: extract acts and characters to
+/// per-artifact files. Legacy partials are never deleted.
+fn migrate_pipeline_v1(dir: &Path, project: &Project) -> Result<(), ProjectError> {
+    let acts_dir = dir.join("screenplay").join("acts");
+    fs::create_dir_all(&acts_dir)?;
+
+    // Extract acts to per-act files.
+    for act in &project.screenplay.acts {
+        let bytes = serde_json::to_vec_pretty(act)
+            .map_err(|e| ProjectError::Other(format!("serialize act: {e}")))?;
+        write_atomic(&acts_dir.join(format!("{}.json", act.id)), &bytes)?;
+    }
+
+    // Write a minimal outline.json so resume logic works.
+    let outline = Outline {
+        premise: String::new(),
+        length: String::from("short"),
+        characters: project
+            .look_dev
+            .characters
+            .iter()
+            .map(|c| crate::project::model::CharacterRoster {
+                id: c.id.clone(),
+                name: c.name.clone(),
+                role: c.role.clone().unwrap_or_default(),
+            })
+            .collect(),
+        acts: project
+            .screenplay
+            .acts
+            .iter()
+            .map(|a| crate::project::model::ActSkeleton {
+                id: a.id.clone(),
+                title: a.title.clone(),
+                summary: a.summary.clone(),
+                scenes: a
+                    .scenes
+                    .iter()
+                    .map(|s| crate::project::model::SceneSkeleton {
+                        id: s.id.clone(),
+                        heading: s.heading.clone(),
+                        location: s.location.clone(),
+                        time_of_day: s.time_of_day,
+                        mood: s.mood.clone(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+    };
+    let outline_bytes = serde_json::to_vec_pretty(&outline)
+        .map_err(|e| ProjectError::Other(format!("serialize outline: {e}")))?;
+    write_atomic(&dir.join(OUTLINE_FILE), &outline_bytes)?;
+
+    Ok(())
 }
 
 /// Persist the full project tree, stamping `updatedAt`.
@@ -234,7 +335,15 @@ pub fn store_delete(app: &AppHandle, id: &str) -> Result<(), ProjectError> {
 
 fn write_project(app: &AppHandle, project: &Project) -> Result<(), ProjectError> {
     let dir = project_dir(app, &project.id)?;
-    for (name, bytes) in serialize_partials(project)? {
+    // Authority model (doc 19): when per-act files exist, screenplay.json
+    // carries acts:[] to avoid divergence. The frontend is the sole writer
+    // of per-act files via write_partial.
+    let acts_dir = dir.join("screenplay").join("acts");
+    let mut for_serialization = project.clone();
+    if acts_dir.exists() {
+        for_serialization.screenplay.acts = Vec::new();
+    }
+    for (name, bytes) in serialize_partials(&for_serialization)? {
         write_atomic(&dir.join(name), &bytes)?;
     }
     Ok(())
@@ -258,14 +367,14 @@ fn serialize_partials(
     let mut meta = serde_json::to_value(project)
         .map_err(|e| ProjectError::Other(format!("serialize project: {e}")))?;
     if let Some(obj) = meta.as_object_mut() {
-        for key in ["scenario", "screenplay", "lookDev", "timeline", "voices", "assets"] {
+        for key in ["scenario", "screenplay", "lookDev", "timeline", "voices", "assets", "outline", "musicBrief"] {
             obj.remove(key);
         }
     }
     let project_json = serde_json::to_string_pretty(&meta)
         .map_err(|e| ProjectError::Other(format!("stringify project: {e}")))?;
 
-    Ok(vec![
+    let mut partials = vec![
         (PROJECT_FILE, project_json.into_bytes()),
         (SCENARIO_FILE, project.scenario.as_bytes().to_vec()),
         (SCREENPLAY_FILE, to_bytes(&project.screenplay)?),
@@ -273,7 +382,14 @@ fn serialize_partials(
         (TIMELINE_FILE, to_bytes(&project.timeline)?),
         (VOICES_FILE, to_bytes(&project.voices)?),
         (MANIFEST_FILE, to_bytes(&project.assets)?),
-    ])
+    ];
+    if let Some(outline) = &project.outline {
+        partials.push((OUTLINE_FILE, to_bytes(outline)?));
+    }
+    if let Some(brief) = &project.music_brief {
+        partials.push((MUSIC_BRIEF_FILE, to_bytes(brief)?));
+    }
+    Ok(partials)
 }
 
 fn to_bytes<T: serde::Serialize>(v: &T) -> Result<Vec<u8>, ProjectError> {
@@ -318,7 +434,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), ProjectError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project::model::{AssetKind, AssetSource};
+    use crate::project::model::{AssetKind, AssetSource, Scene, TimeOfDay};
 
     fn project_with_asset() -> Project {
         Project {
@@ -350,6 +466,8 @@ mod tests {
             voices: Vec::new(),
             render_jobs: Vec::new(),
             presets: None,
+            outline: None,
+            music_brief: None,
         }
     }
 
@@ -433,5 +551,101 @@ mod tests {
         );
         assert_eq!(restored.assets.len(), project.assets.len());
         assert_eq!(restored.assets[0].id, project.assets[0].id);
+    }
+    fn project_with_acts() -> Project {
+        Project {
+            id: "p2".into(),
+            name: "acts-test".into(),
+            created_at: "2026-01-01T00:00:00Z".into(),
+            updated_at: "2026-01-01T00:00:00Z".into(),
+            locale: Locale::En,
+            aspect_ratio: AspectRatio::Landscape,
+            visual_direction: VisualDirection::default(),
+            scenario: "Test scenario.".into(),
+            screenplay: Screenplay {
+                acts: vec![
+                    Act {
+                        id: "act-1".into(),
+                        title: "Act I".into(),
+                        summary: "Beginning.".into(),
+                        scenes: vec![Scene {
+                            id: "scene-1".into(),
+                            heading: "INT. ROOM — DAY".into(),
+                            location: "Room".into(),
+                            time_of_day: TimeOfDay::Day,
+                            mood: "calm".into(),
+                            dialogue: vec![],
+                            shots: vec![],
+                            look_dev_refs: vec![],
+                            environment_seed_asset_id: None,
+                        }],
+                    },
+                    Act {
+                        id: "act-2".into(),
+                        title: "Act II".into(),
+                        summary: "Middle.".into(),
+                        scenes: vec![],
+                    },
+                ],
+                raw_expand: None,
+            },
+            look_dev: LookDev::default(),
+            timeline: Timeline::default(),
+            assets: vec![],
+            voices: vec![],
+            render_jobs: vec![],
+            presets: None,
+            outline: None,
+            music_brief: None,
+        }
+    }
+
+    #[test]
+    fn migrate_pipeline_v1_extracts_acts() {
+        let dir = std::env::temp_dir().join(format!("lumio-migrate-test-{}", std::process::id()));
+        // Clean slate.
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let project = project_with_acts();
+        migrate_pipeline_v1(&dir, &project).unwrap();
+
+        // Per-act files exist.
+        let acts_dir = dir.join("screenplay").join("acts");
+        assert!(acts_dir.join("act-1.json").exists());
+        assert!(acts_dir.join("act-2.json").exists());
+
+
+        // Outline.json exists with roster.
+        assert!(dir.join("outline.json").exists());
+
+        // Legacy screenplay.json is NOT deleted (non-destructive).
+        // (We didn't write it in this test, but the migration must not remove it.)
+
+        // Per-act files parse as Act.
+        let act1_bytes = std::fs::read(acts_dir.join("act-1.json")).unwrap();
+        let act1: Act = serde_json::from_slice(&act1_bytes).unwrap();
+        assert_eq!(act1.id, "act-1");
+        assert_eq!(act1.scenes.len(), 1);
+
+        // Cleanup.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migrate_pipeline_v1_outline_has_length() {
+        let dir = std::env::temp_dir().join(format!("lumio-migrate-len-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let project = project_with_acts();
+        migrate_pipeline_v1(&dir, &project).unwrap();
+
+        let outline_bytes = std::fs::read(dir.join("outline.json")).unwrap();
+        let outline: Outline = serde_json::from_slice(&outline_bytes).unwrap();
+        assert_eq!(outline.length, "short");
+        assert_eq!(outline.acts.len(), 2);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
