@@ -15,7 +15,7 @@ flowchart TD
   end
   subgraph Rust["Rust process"]
     CMD["commands.rs — #[tauri::command] surface"]
-    STATE["state.rs — API key (OS keychain) + reqwest::Client"]
+    STATE["state.rs — API key (secrets.toml) + reqwest::Client"]
     MM["minimax/* — one module per modality"]
     ORCH["orchestration (planned): asset store, polling, prompt flows"]
     FFMPEG["FFmpeg sidecar (tauri-plugin-shell)"]
@@ -76,7 +76,7 @@ src-tauri/
 ├─ capabilities/default.json
 └─ src/
    ├─ main.rs / lib.rs    # bootstrap: plugins, state, command registration
-   ├─ state.rs            # AppState: keychain key + shared reqwest::Client
+   ├─ state.rs            # AppState: secrets.toml key + shared reqwest::Client
    ├─ commands.rs         # the ONLY webview↔Rust bridge
    └─ minimax/
       ├─ mod.rs / client.rs   # base URLs + bearer auth
@@ -150,6 +150,6 @@ FFmpeg sidecar to produce the final MP4.
 - **Frontend**: Zustand stores. `settings` (theme, language) is persisted to
   `localStorage`; `usage` subscribes to `minimax://token-remains` events and
   exposes the header badge value.
-- **Backend**: `AppState` (keychain key + `reqwest::Client`) is a single managed
+- **Backend**: `AppState` (secrets.toml key + `reqwest::Client`) is a single managed
   resource shared across commands. Project/asset state (planned) lives on disk
   under `$APPDATA/lumio/<projectId>/`.

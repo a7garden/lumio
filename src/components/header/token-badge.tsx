@@ -22,9 +22,8 @@ import { cn } from "@/lib/utils";
  */
 export function TokenBadge() {
   const { t } = useTranslation();
+  const { hasApiKey, remains, refresh, ledgerSpentUsd } = useUsage();
   const navigate = useNavigate();
-  const { hasApiKey, remains, refresh } = useUsage();
-
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -51,7 +50,11 @@ export function TokenBadge() {
         >
           <Coins />
           {fraction === null ? (
-            t("header.tokenBadge.estimating")
+            ledgerSpentUsd > 0 ? (
+              `~$${ledgerSpentUsd.toFixed(2)} spent`
+            ) : (
+              t("header.tokenBadge.estimating")
+            )
           ) : (
             t("header.tokenBadge.remaining", { percent: Math.round(fraction * 100) })
           )}
@@ -59,7 +62,7 @@ export function TokenBadge() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>
-          {remains?.live ? "Token Plan" : t("header.tokenBadge.estimating")}
+          {remains?.live ? t("header.tokenBadge.tokenPlan") : t("header.tokenBadge.estimating")}
         </DropdownMenuLabel>
         {remains?.window && (
           <div className="px-2 pb-1 text-xs text-muted-foreground">

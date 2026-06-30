@@ -2,33 +2,55 @@
 
 > How Lumio produces music: the MiniMax `music-2.6` endpoint, lyrics drafting,
 > cover re-styling, and how the score lands on the timeline alongside dialogue.
-> The page distinguishes **what Lumio wires up today** from **upstream features
-> that exist on MiniMax but are not yet exposed in the app**.
 
 Phase 6 of the movie pipeline ([05 — Movie Pipeline](05-movie-pipeline.md#phase-6--score--sfx-music-26))
 reads as: project mood + per-scene tempo → optional auto-lyrics → `music-2.6` →
 audio asset → placed on the music track with ducking under dialogue. This doc
 makes that concrete and grounds every field in the actual request shape sent
-from `src-tauri/src/minimax/music.rs`.
+from `src-tauri/src/minimax/music.rs`, the cover flow in
+`src-tauri/src/project/music_cover.rs`, and the frontend orchestrator in
+`src/lib/audio.ts` that turns immediate URLs into local assets.
 
 ## Endpoint summary
 
-| Endpoint                              | Method | What it does                                          |
-| ------------------------------------- | ------ | ----------------------------------------------------- |
-| `/v1/music_generation`                | POST   | Generate (or cover-style) a piece.                    |
-| `/v1/lyrics_generation`               | POST   | Draft structured lyrics from a theme.                 |
-| `/v1/music_cover_preprocess`          | POST   | (Cover) extract `cover_feature_id` + structure (free).|
+| Endpoint                          | Method | What it does                                          |
+| --------------------------------- | ------ | ----------------------------------------------------- |
+| `/v1/music_generation`            | POST   | Generate (`music-2.6`) or cover (`music-cover`).      |
+| `/v1/lyrics_generation`           | POST   | Draft structured lyrics from a theme.                 |
+| `/v1/music_cover_preprocess`      | POST   | (Cover) extract `cover_feature_id` + structure (free).|
+| `/v1/query/music_generation`      | GET    | (Unverified — see [§ Async task-id branch](#async-task-id-branch).) |
 
 Authorization, content-type, and host overrides follow the standard rules in
 [03 — MiniMax API Reference — Connection](03-minimax-api-reference.md#connection)
 and [02 — Integration Boundary](02-integration-boundary.md). Lumio never calls
-these endpoints from the webview; the `MusicRequest` in `src/lib/tauri.ts` is
-forwarded to `minimax_generate_music` in the Rust backend.
+these endpoints from the webview; the typed request shapes in `src/lib/tauri.ts`
+are forwarded to Tauri commands in `src-tauri/src/commands.rs`, which call
+into `src-tauri/src/minimax/music.rs` and `src-tauri/src/project/music_cover.rs`.
 
-## What Lumio wires up today
+## What is wired today
 
-The shipped path is `minimax_generate_music(req: MusicRequest) -> String`,
-where `MusicRequest` is the minimal trio a director can actually set:
+Three top-level Tauri commands cover the surface:
+
+- `minimax_generate_music(req: MusicRequest) -> String` — standard generation
+  via `music::generate`, fixed model `music-2.6`, hardcoded audio settings.
+  Returns an immediate `audio_url` from upstream today, or a `task_id` (see
+  [§ Async task-id branch](#async-task-id-branch)).
+- `minimax_generate_lyrics(theme) -> String` — wraps `POST /v1/lyrics_generation`
+  with `mode: "write_full_song"`.
+- `music_cover(project_id, reference_audio_path, prompt, lyrics?) -> Asset` —
+  the two-step cover re-style flow packaged end-to-end into a persisted
+  `audio-music` asset via the immediate-URL branch.
+
+There is **no backend music poller** today. The only background pollers in
+the codebase are `spawn_video_poll` and the speech long-form path in
+`src-tauri/src/project/orchestrator.rs`. `poll_music_task` exists as a
+library function in `src-tauri/src/project/music_cover.rs` but has **zero
+call sites** in the repo, and `run_cover` explicitly errors when MiniMax
+returns a `task_id` instead of an `audio_url`.
+
+### Standard generation — `minimax_generate_music`
+
+The frontend's `MusicRequest` is the minimal trio a director can set:
 
 ```ts
 // src/lib/tauri.ts
@@ -37,18 +59,28 @@ export interface MusicRequest {
   lyrics?: string;
   instrumental?: boolean;
 }
+```
 
-export async function generateMusic(req: MusicRequest): Promise<string> {
-  /** Returns the local audio asset id. */
-  return invoke("minimax_generate_music", { req });
+`generateMusic(req)` invokes `minimax_generate_music`, which is a thin
+pass-through to `music::generate` (`src-tauri/src/minimax/music.rs`):
+
+```rust
+#[tauri::command]
+pub async fn minimax_generate_music(
+    req: music::MusicRequest,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<String, MiniMaxError> {
+    let key = state.require_key()?;
+    let out = music::generate(&state.http, &key, req).await?;
+    emit_remains(&state, &app).await;
+    Ok(out)
 }
 ```
 
-The Rust command (`src-tauri/src/commands.rs`) is a thin pass-through to
-`music::generate` (`src-tauri/src/minimax/music.rs`):
+The body POSTed to `/v1/music_generation` is hardcoded:
 
 ```rust
-// hardcoded body sent to POST /v1/music_generation
 let mut payload = json!({
     "model": "music-2.6",
     "prompt": req.prompt,
@@ -59,88 +91,356 @@ if let Some(lyrics) = &req.lyrics { payload["lyrics"] = json!(lyrics); }
 if let Some(inst)  = req.instrumental { payload["is_instrumental"] = json!(inst); }
 ```
 
-Three things to note about the implemented path:
+Four things to note about the implemented path:
 
-1. **Model is fixed to `music-2.6`.** The 2.5 / 2.0 variants are not selectable.
+1. **Model is fixed to `music-2.6`.** The 2.5 / 2.0 variants are upstream-
+   available but not selectable.
 2. **`lyrics_optimizer` is not sent.** Lyrics must be supplied in `req.lyrics`
-   (then `is_instrumental` should be left `false`); if `req.lyrics` is `null`
-   the only way to get lyrics back is to ask for an instrumental-then-vocal
-   cover later, or to call `generateLyrics()` first.
+   (with `is_instrumental` left `false`), or be drafted first via
+   `generateLyrics()`.
 3. **`audio_setting` and `output_format` are hardcoded.** 44.1 kHz / 256 kbps
-   / `mp3` is the only container Lumio persists. There is no user toggle.
+   / `mp3` / `url` are the only container and return shape Lumio persists.
+   No user toggle.
+4. **No backend spawn, no event emission.** The command is a synchronous
+   pass-through — it returns the API's string and forgets it. Any state
+   that needs to live beyond the response is the frontend's responsibility.
 
-### What `generate()` actually returns
+### Dual response and what each branch does today
 
-`music::generate` returns `Result<String, MiniMaxError>`, where the string is
-populated by:
+`music_generation` is asynchronous: MiniMax returns one of two shapes in the
+same envelope:
+
+```jsonc
+{
+  "data":        { "audio_url": "https://…" },   // immediate-return case
+  "task_id":     "…",                             // async case
+  "base_resp":   { "status_code": 0, "status_msg": "success" }
+}
+```
+
+`music::generate` collapses them into a single `Result<String, _>` via:
 
 ```rust
 resp.data.and_then(|d| d.audio_url).or(resp.task_id).unwrap_or_default()
 ```
 
-That is, the function **does not poll, does not download, and does not relocate
-into the asset store.** It hands the webview either the upstream `audio_url`
-(the immediate-return case) or the `task_id` (the async case). The current
-`generateMusic(...)` docstring in `tauri.ts` ("Returns the local audio asset
-id.") is aspirational — the orchestration layer that turns either form into a
-stable local path is **planned but not implemented** (see
-[02 — Integration Boundary](02-integration-boundary.md#asset-resolution)).
-For now the webview gets whichever identifier comes back first.
+— so the command always returns *some* string. The frontend orchestrator in
+`src/lib/audio.ts` handles the immediate-URL branch end to end:
 
-> Status note: a real `mm://audio-asset/<id>` resolution path will require
-> either polling the async query endpoint for `task_id` (path to confirm
-> against MiniMax docs — by analogy with video it would resemble
-> `/v1/query/music_generation?task_id=<id>`, but the exact route and response
-> shape are **not** in docs/03 or the current source) or following an
-> immediate `audio_url` through `files::retrieve_content` and writing the
-> bytes under `$APPDATA/lumio/<project>/assets/`. Neither step exists yet
-> for music.
+```ts
+// src/lib/audio.ts
+export async function generateMusicAsset(
+  projectId: string,
+  prompt: string,
+  opts: MusicGenOptions = {},
+): Promise<Asset> {
+  const url = await generateMusic({
+    prompt,
+    lyrics: opts.lyrics,
+    instrumental: opts.instrumental,
+  });
+  return saveAssetFromUrl({
+    projectId,
+    url,
+    kind: "audio-music",
+    source: { endpoint: "/v1/music_generation", model: "music-2.6", prompt },
+  });
+}
+```
 
-### Lyrics via `generateLyrics`
+`saveAssetFromUrl` expects a hosted `http`/`https` URL. It downloads the
+bytes and writes them under `$APPDATA/lumio/<project>/assets/`. The track
+lands as a real `audio-music` Asset whose `path` is a stable local file path
+the timeline can read.
 
-The companion path `minimax_generate_lyrics(theme)` returns raw text from
-`/v1/lyrics_generation` with a fixed `mode: "write_full_song"` payload:
+If MiniMax returns a `task_id` instead, `music::generate` hands that string
+back unchanged and `saveAssetFromUrl` receives it as a bogus URL. There is
+no orchestrator spawn and no event stream for music today — that branch is
+an acknowledged open gap. See
+[§ Async task-id branch](#async-task-id-branch) for the honest picture.
+
+### Lyrics — `minimax_generate_lyrics`
+
+A fixed-mode wrapper around `POST /v1/lyrics_generation`:
+
+```rust
+#[tauri::command]
+pub async fn minimax_generate_lyrics(
+    theme: String,
+    state: State<'_, AppState>,
+) -> Result<String, MiniMaxError> {
+    let key = state.require_key()?;
+    music::lyrics(&state.http, &key, theme).await
+}
+```
+
+The body sent upstream is:
 
 ```rust
 let payload = json!({ "mode": "write_full_song", "prompt": theme });
 ```
 
-The frontend (`generateLyrics(theme: string): Promise<string>` in `tauri.ts`)
-treats the result as an opaque string and is expected to feed it back into
-`generateMusic({ prompt, lyrics })`. The `editing` mode is not exposed.
+It returns the raw lyrics body as text. Upstream usually answers with
+`[Verse] … [Chorus] … [Bridge] …` markers; the frontend passes the text
+verbatim into `generateMusic({ prompt, lyrics })`. The `editing` mode is
+available upstream but not surfaced.
+
+The user-facing flow (`src/routes/music.tsx`) wires `generateLyrics` to the
+generate form:
+
+```ts
+async function draftLyrics() {
+  const theme = prompt.trim() || current!.scenario.slice(0, 200) || "a film";
+  const text = await invokeGenerateLyrics(theme);   // /v1/lyrics_generation
+  setLyrics(text);                                 // fills the lyrics textarea
+  setUseLyrics(true);                              // toggles the "use" checkbox
+}
+```
+
+The director's theme defaults to whatever is in the prompt textarea, falling
+back to the first 200 chars of the project scenario, and finally a literal
+`"a film"`.
+
+## Cover re-style — `music_cover`
+
+Cover mode re-renders an existing track in a new style, using the same
+melody/structure/lyrics as a starting point. Lumio wraps it as a single
+`music_cover(project_id, reference_audio_path, prompt, lyrics?)` command
+(`src-tauri/src/commands.rs`) that lands as a persisted `audio-music` Asset:
+
+```rust
+#[tauri::command]
+pub async fn music_cover(
+    project_id: String,
+    reference_audio_path: String,
+    prompt: String,
+    lyrics: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<Asset, ProjectError> {
+    let key = state.require_key().map_err(|e| ProjectError::Other(format!("{e}")))?;
+    let path = std::path::PathBuf::from(&reference_audio_path);
+    let url = crate::project::music_cover::upload_reference(&state.http, &key, &path)
+        .await
+        .map_err(|e| ProjectError::Other(format!("music cover reference upload: {e}")))?;
+    crate::project::music_cover::run_cover(
+        &app, &state.http, &key, &project_id, &url, &prompt, lyrics.as_deref(),
+    ).await
+}
+```
+
+The reference audio is a **local file path** of an already-existing music
+asset. `upload_reference` POSTs it via `files::upload` (purpose
+`music_cover_reference`) and calls `files::retrieve` to obtain a public URL
+before any `/v1/music_*` traffic.
+
+### Two-step flow (default)
+
+The billable cover call is the second step of a two-step API:
+
+1. **`POST /v1/music_cover_preprocess`** — free of quota cost.
+   `music_cover::preprocess` POSTs `{ "reference_music": "<public url>" }`
+   and returns a bag of structured features:
+
+   ```jsonc
+   {
+     "cover_feature_id":   "…",                 // required for step 2
+     "lyrics":             "…",                 // structured Verse/Chorus/Bridge
+     "structure_result":   ["intro","verse","chorus","bridge","outro"],
+     "audio_duration":     187.42,              // seconds
+     "base_resp":          { "status_code": 0 }
+   }
+   ```
+
+   The returned `cover_feature_id` is valid for **24 hours**, so the
+   director can preview lyrics/structure for free and re-render cheaply
+   before committing. `preprocess` rejects an empty `cover_feature_id`
+   explicitly.
+
+2. **`POST /v1/music_generation`** with `model: "music-cover"` — billable.
+   `music_cover::generate_cover` issues:
+
+   ```jsonc
+   {
+     "model":            "music-cover",
+     "cover_feature_id": "…",
+     "prompt":           "<new style>",
+     "output_format":    "url",
+     "audio_setting":    { "sample_rate": 44100, "bitrate": 256000, "format": "mp3" }
+   }
+   ```
+
+   Optional `lyrics` are appended when supplied. The body is the same endpoint
+   and the same hardcoded audio settings as standard generation — only the
+   model id flips.
+
+The convenience wrapper `run_cover` chains preprocess → cover → asset
+persistence (`save_from_url` with `AssetKind::AudioMusic`,
+`AssetSource { endpoint: "/v1/music_generation", model: "music-cover",
+file_id: <cover_feature_id>, prompt, task_id: None }`).
+
+### One-step flow
+
+A second cover mode exists upstream that skips preprocess by sending
+`reference_music` directly in the billable body:
+
+```jsonc
+{
+  "model":          "music-cover",
+  "reference_music": "<public audio url>",
+  "prompt":         "…",
+  "output_format":  "url",
+  "audio_setting":  { "sample_rate": 44100, "bitrate": 256000, format: "mp3" }
+}
+```
+
+`run_cover` does not currently exercise this branch — Lumio exposes the
+two-step flow because preprocess + 24h feature lifetime is essentially free
+and lets the director inspect structure before paying.
+
+### Cover response handling
+
+`generate_cover` deserialises into the same `CoverGenResp` envelope
+(`{ data: { audio_url }? , task_id?, base_resp }`). `run_cover` keeps only
+the immediate-URL branch: it forwards the URL to `save_from_url`, downloads
+the bytes, writes them under `$APPDATA/lumio/<project>/assets/`, and returns
+the persisted Asset.
+
+The `task_id` branch errors out today. Specifically `run_cover` (line ~164
+of `music_cover.rs`) does:
+
+```rust
+let url = gen.data.as_ref().and_then(|d| d.audio_url.clone())
+    .or(gen.task_id)
+    .ok_or_else(|| ProjectError::Other("music cover returned no url or task id".into()))?;
+if url.starts_with("http") {
+    save_from_url(...).await
+} else {
+    Err(ProjectError::Other(format!(
+        "music cover returned task_id `{url}`; async poller not yet wired"
+    )))
+}
+```
+
+— so any cover call whose second response carries only a `task_id` surfaces
+as a `ProjectError` rather than persisting. There is no automatic recovery;
+the user sees the failure string.
+
+### UI shape (`src/routes/music.tsx`)
+
+The Music page renders two cards plus a track list:
+
+```mermaid
+flowchart LR
+  subgraph Generate card
+    P[prompt textarea] --> D[Draft Lyrics button]
+    D -->|invokeGenerateLyrics| L[lyrics textarea<br/>+ 'use lyrics' checkbox]
+    L --> INV[instrumental checkbox]
+    P --> G[Generate button]
+    L --> G
+    INV --> G
+    G --> A1[audio-music asset<br/>via generateMusicAsset]
+  end
+  subgraph Cover card
+    REF[reference selector<br/>(existing audio-music assets)] --> C[Cover button]
+    CP[cover prompt textarea] --> C
+    L --> C
+    C --> A2[audio-music asset<br/>via musicCover]
+  end
+  A1 --> LIST[track list]
+  A2 --> LIST
+```
+
+The Draft Lyrics action calls `invokeGenerateLyrics(theme)`, fills the
+lyrics textarea with the result, and auto-toggles the "use these lyrics"
+checkbox. The Generate action invokes `generateMusicAsset` (which
+fans out to `minimax_generate_music` and `saveAssetFromUrl`). The Cover
+form's reference selector lists every existing `audio-music` asset (their
+creation timestamp is rendered, since tracks have no display label);
+the `cover-prompt` textarea takes the new style hint; submit hands
+`{ reference path, prompt, lyrics? }` to `musicCover`, which uploads the
+local reference, runs the two-step flow, and returns a new persisted Asset.
+
+The track list at the bottom renders one Card per `audio-music` asset in
+the project, with `<audio controls>` sourced from `convertFileSrc(path)` so
+it reads the persisted local file.
+
+## Async task-id branch
+
+MiniMax's docs that Lumio consumes do not include a dedicated
+`/v1/query/music_generation` route. The repo nonetheless carries a poller
+as a free function:
+
+```rust
+// src-tauri/src/project/music_cover.rs
+// Long-form / task-id music poller. By analogy with the video flow we
+// long-poll GET /v1/query/music_generation?task_id=<id> every ~10s for up
+// to timeout_ms; the resolved payload, when present, is expected to be the
+// same shape as the immediate-response envelope ({ data: { audio_url } }).
+pub async fn poll_music_task(
+    http: &Client,
+    key: &str,
+    task_id: &str,
+    timeout_ms: u64,
+) -> Result<String, MiniMaxError>
+```
+
+This function has **zero call sites** in the project (verified repo-wide
+under `src-tauri/` and `src/`). It is dead code: present, compiles, but
+nothing invokes it. The orchestrator (`src-tauri/src/project/orchestrator.rs`)
+only spawns video and speech pollers; there is no music spawn.
+
+The honest, current behaviour for the `task_id` branch:
+
+- **`minimax_generate_music`** returns the `task_id` string through
+  `generateMusicAsset → saveAssetFromUrl`, which treats it as a bad URL and
+  fails to persist. The frontend surfaces the resulting download error.
+- **`music_cover`** errors explicitly with `"music cover returned task_id
+  …; async poller not yet wired"`. No asset is written.
+
+The recommended integration path forward — analogous to
+`minimax_track_video_task` and the `minimax://video-task` event stream
+emitted by `orchestrator::spawn_video_poll` — is:
+
+1. Confirm `/v1/query/music_generation` (or equivalent) against the MiniMax
+   reference docs — including response envelope shape.
+2. Spawn a music poller from `minimax_generate_music` when the response is
+   a `task_id`, modelled on `spawn_video_poll`, emitting
+   `minimax://music-task` events.
+3. On terminal success, download the resolved URL via `save_from_url` (same
+   pattern `run_cover` already uses for the immediate-URL branch).
+
+That integration is not present today and `poll_music_task` should not be
+described as if it were.
 
 ## Endpoint reference (in-shape)
 
 ### `POST /v1/music_generation`
 
 Body fields accepted upstream (only the ones marked **wired** flow through
-`music::generate` today):
+`music::generate` or `music_cover::generate_cover` today):
 
-| Field               | Type     | Wired | Notes                                                                |
-| ------------------- | -------- | :---: | -------------------------------------------------------------------- |
-| `model`             | string   | yes   | Always `music-2.6`. 2.5 / 2.0 are upstream-available, not selectable.|
-| `prompt`            | string   | yes   | Free-text style/mood/scenario. Length limit to confirm against MiniMax docs (the 2000-char figure in docs/03 is for the *video* `prompt`, not music). |
-| `lyrics`            | string   | yes   | Optional. Plain text or `[Verse] [Chorus]`-structured text.          |
-| `is_instrumental`   | bool     | yes   | Mapped from FE `instrumental`. Defaults to absent if not supplied.   |
-| `lyrics_optimizer`  | bool     |  —    | Asks MiniMax to draft lyrics when `lyrics` is omitted. Not sent yet. |
-| `audio_setting`     | object   | yes   | Hardcoded `{ sample_rate:44100, bitrate:256000, format:"mp3" }`.     |
-| `output_format`     | string   | yes   | Hardcoded `"url"`. `hex` and `base64` are upstream-available.        |
-| `reference_music`   | string   |  —    | URL of a clip for one-step cover mode. Not wired.                    |
-| `cover_feature_id`  | string   |  —    | From preprocess output; used for two-step cover. Not wired.          |
+| Field              | Type   | Wired | Notes                                                                |
+| ------------------ | ------ | :---: | -------------------------------------------------------------------- |
+| `model`            | string | yes   | `music-2.6` for generation; `music-cover` for cover.                  |
+| `prompt`           | string | yes   | Free-text style/mood/scenario.                                       |
+| `lyrics`           | string | yes   | Optional. Plain text or `[Verse] [Chorus]`-structured text.          |
+| `is_instrumental`  | bool   | yes   | Mapped from FE `instrumental`. Omitted if `None`.                    |
+| `audio_setting`    | object | yes   | Hardcoded `{ sample_rate:44100, bitrate:256000, format:"mp3" }`.     |
+| `output_format`    | string | yes   | Hardcoded `"url"`. `hex` and `base64` are upstream-available.        |
+| `reference_music`  | string | cover | One-step cover mode. Public URL of the reference clip.               |
+| `cover_feature_id` | string | cover | Two-step cover mode. Output of `music_cover_preprocess`.            |
+| `lyrics_optimizer` | bool   |  —    | Asks MiniMax to draft lyrics when `lyrics` is omitted. Not sent.    |
 
-Response shape (`MusicResp` in `music.rs`):
+Response shape (`MusicResp` / `CoverGenResp`):
 
 ```jsonc
 {
-  "data":   { "audio_url": "https://..." },   // immediate-return case
-  "task_id": "...",                            // async case — same call, different payload
+  "data":   { "audio_url": "https://…" },   // immediate-return case
+  "task_id":"…",                            // async case — same envelope
   "base_resp": { "status_code": 0, "status_msg": "success" }
 }
 ```
-
-Both cases share one envelope. The current code collapses them into a single
-optional string; the planner must decide which to trust when building the
-asset-resolution stage (download the URL vs. start a poll loop).
 
 ### `POST /v1/lyrics_generation`
 
@@ -149,76 +449,24 @@ asset-resolution stage (download the URL vs. start a poll loop).
 | `mode`  | string | yes   | Always `write_full_song` today. `editing` is upstream-available.                   |
 | `prompt`| string | yes   | Theme description. Optional `lyrics` field for `editing` mode is not surfaced.    |
 
-Response is a plain lyrics body (no structured `data` wrapper in MiniMax docs).
-Upstream usually returns `[Verse] … [Chorus] … [Bridge] …` markers; the
-frontend passes the text verbatim to `generateMusic`.
+The response is a plain lyrics body (no structured `data` wrapper in MiniMax
+docs), usually `[Verse] … [Chorus] … [Bridge] …`. The frontend passes it
+verbatim to `generateMusic`.
 
 ### `POST /v1/music_cover_preprocess`
 
-Returns a bag of structured features extracted from a reference clip:
+Returns a structured-features bag (full shape in
+[§ Cover re-style](#cover-re-style--music_cover)). Calling this endpoint is
+**free of quota cost**, and the returned `cover_feature_id` is valid for
+**24 hours**.
 
-```jsonc
-{
-  "cover_feature_id": "...",     // required to issue a two-step cover
-  "lyrics":          "...",      // structured Verse/Chorus/Bridge text
-  "structure_result":["intro","verse","chorus","bridge","outro"],
-  "audio_duration":  187.42,     // seconds
-  "base_resp":       { "status_code": 0 }
-}
-```
+### `GET /v1/query/music_generation` (assumed shape)
 
-Calling this endpoint is **free of quota cost**, and the returned
-`cover_feature_id` is valid for **24 hours**. Use it to inspect structure +
-lyrics before committing the billable `music_generation` cover call.
-
-### `POST /v1/music_generation` — cover modes
-
-| Mode        | Model           | Required fields                                  | Cost      |
-| ----------- | --------------- | ------------------------------------------------ | --------- |
-| One-step    | `music-cover`   | `reference_music: "<public audio url>"`          | Billable  |
-| Two-step    | `music-cover`   | `cover_feature_id` (from preprocess) + `lyrics`  | Billable  |
-
-Cover mode **does not exist in `music::generate`** today — only the `2.6`
-family of generation is wired. Surfacing cover requires adding a separate
-codepath (likely a new `cover` field on `MusicRequest` that switches the
-model and shapes a different body).
-
-## Async nature and asset resolution (today)
-
-Music generation is asynchronous in concept but **synchronous in Lumio's
-current code path**. Two points bear repeating because they bite:
-
-```mermaid
-flowchart TD
-  A[FE: generateMusic req] --> B[invoke minimax_generate_music]
-  B --> C[music::generate]
-  C --> D{POST /v1/music_generation}
-  D -->|data.audio_url present| E[return audio_url as String]
-  D -->|task_id only| F[return task_id as String]
-  D -->|base_resp non-zero| G[MiniMaxError::Api]
-  E -.planned.-> H[download bytes via files::retrieve_content]
-  E -.planned.-> I[persist under lumio assets/]
-  F -.planned.-> J[Poll async task<br/>(route TBD vs MiniMax docs)]
-  J -->|Success| K[resolve to download URL<br/>(shape TBD)]
-  J -->|Fail| L[MiniMaxError::Api]
-  K -.TBD.-> I
-```
-
-Dotted edges are not yet implemented. Until the asset-resolution stage lands,
-the string returned to the React layer is opaque: it may be a hosted URL that
-expires in ~9 hours, or a task id that is meaningless to the webview. The
-correct UX is to plan, build, and verify that stage before exposing
-`generateMusic()` in any UI flow beyond "click to generate, listen from
-MiniMax" diagnostics.
-
-> Recommended polling pattern once implemented: mirror the planned video flow
-> — long-poll every **~10 s** (cf. [03 — API Reference — Rate limits &
-> polling](03-minimax-api-reference.md#rate-limits--polling)) and surface
-> state over a `minimax://music-task` Tauri event. The exact `task_id` query
-> route, response shape (whether it carries `file_id`, `download_url`, or
-> another field), and the subsequent retrieval URL are **not** documented in
-> docs/03 or the current code — they must be confirmed against the MiniMax
-> docs before the resolver is implemented.
+Used only by `poll_music_task`, which has no current callers. By analogy
+with the video flow, the poller would `GET /v1/query/music_generation?
+task_id=<id>` every ~10 s, expecting a `{ data: { audio_url } }`-shaped
+envelope. Both the route and the response shape need confirmation against
+the MiniMax reference before this becomes a real path.
 
 ## Scoring workflow (production design)
 
@@ -239,20 +487,21 @@ The shipped `MusicRequest` is intentionally a triangle — `prompt`, `lyrics`,
    First call `generateLyrics(theme)` to produce structured
    `Verse / Chorus / Bridge` text, then feed it to
    `generateMusic({ prompt, lyrics: <structured>, instrumental: false })`.
-   This is the only path today that yields a vocal track without the user
-   typing the lyrics themselves.
 4. **Tempo as a soft signal.**
    `music-2.6` has no dedicated `bpm` / `tempo` field; encode BPM inside the
    `prompt` ("~92 BPM", "andante 76 BPM") plus style hints ("pizzicato
    strings", "4-on-the-floor kick"). The screenplay's per-shot pacing drives
-   this — quiet contemplative scenes bias slower; chase scenes bias faster with
-   percussion.
+   this — quiet contemplative scenes bias slower; chase scenes bias faster
+   with percussion.
 5. **Per-scene covers for re-style.**
    When the director wants the same theme song to feel different across two
    scenes (an upbeat montage vs. a reflective reprise), use **cover mode**
    against the first generated track. Two-step is preferred: preprocess once
    (free, 24 h feature lifetime), then re-render with the desired `prompt`
-   style and edited `lyrics`.
+   style and edited `lyrics`. The Cover card in `src/routes/music.tsx` is
+   the entry point — pick the reference track from the dropdown, type the
+   new style, submit. (Cover only succeeds today if MiniMax returns the
+   immediate `audio_url`; see [§ Async task-id branch](#async-task-id-branch).)
 
 ```mermaid
 flowchart LR
@@ -268,10 +517,13 @@ flowchart LR
     GEN_VOC  --> A2[Audio asset]
   end
   subgraph Cover re-style
-    A2 --> PP[music_cover_preprocess]
+    A2 --> UP[files::upload + retrieve<br/>→ public URL]
+    UP --> PP[music_cover_preprocess]
     PP --> CFID[cover_feature_id<br/>+ structure + lyrics]
     CFID --> CC[music-cover<br/>with new prompt / lyrics]
-    CC --> A3[Covered audio asset]
+    CC --> AUDIO[audio_url<br/>or task_id → error]
+    AUDIO --> S[save_from_url]
+    S --> A3[Covered audio asset]
   end
 ```
 
@@ -297,50 +549,48 @@ clips, applies transitions, and burns subtitles from speech timestamps.
 
 ## Error handling and quota
 
-`music::generate` propagates whatever `MiniMaxError` shape the call raises:
+`music::generate`, `music::lyrics`, and `music_cover::*` propagate whatever
+`MiniMaxError` shape the call raises:
 
-- `NoApiKey` → keychain is empty (UI surfaces "Set API key").
+- `NoApiKey` → no key configured in secrets.toml (UI surfaces "Set API key").
 - `Http(_)` → network failure (timeout, DNS, TLS).
 - `Api { code, message }` → non-zero `base_resp.status_code`. Common codes:
   - 1002 rate limit → back off and retry (see [03 — API Reference —
     Error Codes](03-minimax-api-reference.md#error-codes)).
   - 1008 insufficient balance → prompt top-up.
-  - 1026 / 1027 sensitive content → revise prompt; `lyrics_optimizer` could
-    trigger this too once it is surfaced.
+  - 1026 / 1027 sensitive content → revise prompt.
   - 2056 usage limit → wait for the 5 h / weekly window.
+
+The cover preprocess path surfaces an explicit `MiniMaxError::Other`
+when MiniMax returns an empty `cover_feature_id`. `run_cover` returns a
+`ProjectError` for the `task_id` branch saying the async poller is not yet
+wired (see [§ Async task-id branch](#async-task-id-branch)).
 
 There is currently **no dedicated quota metric for music on the
 Token-Plan header badge**. Music usage is folded into the local-usage
 estimator (see [12 — Billing & Usage](12-billing-and-usage.md)) once the
-asset-resolution stage is in place and the per-call `usage` block can be
-extracted.
+`usage` block can be extracted per call.
 
-## Implementation gaps to close (in dependency order)
+## Open gaps
 
-1. **Async resolution.** Add a poll command (`minimax_poll_music`) or
-   auto-poll in `music::generate`, distinguish `audio_url` from `task_id`,
-   download via `files::retrieve_content`, and persist under the project
-   asset directory. Until this lands, `generateMusic()` returning a String is
-   useful for diagnostics only.
-2. **Cover mode.** Add a discriminated field on `MusicRequest` (`{ kind:
-   "generate" | "cover" }`), wire `reference_music` (one-step) and
-   `cover_feature_id` + structured `lyrics` (two-step), and surface a button
-   to call `/v1/music_cover_preprocess` first so the director sees structure
-   before paying.
-3. **Lyrics optimizer + editing mode.** Add a `lyrics_optimizer: bool` and a
-   `lyrics_mode: "write_full_song" | "editing"` toggle; once shipped, the UI
-   can swap between "let MiniMax draft" and "edit my draft".
-4. **Model selection.** Let the director choose `music-2.6` / `music-2.5` /
-   `music-2.0`; the latter two are cheaper / different style palettes and
-   worth exposing once a price delta is documented.
-5. **Output format.** Today the body hardcodes `output_format: "url"`. Allow
-   `hex` / `base64` for offline generation, or to avoid the URL expiry window
-   in tests.
-6. **Per-scene `musicHint` plumbing.** Lifting the screenplay-expansion prompt
-   to emit a structured `musicHint` per scene ([06 — Prompt
-   Engineering](06-prompt-engineering.md)) will close the gap between
-   "director types a free-form mood prompt once" and "every scene auto-scores
-   itself".
+1. **Music task-id branch (standard generation).** Wire a backend poller
+   for `task_id` returned by `music::generate`, modelling on
+   `spawn_video_poll` / `minimax_track_video_task` and the
+   `minimax://video-task` event stream. Confirm `/v1/query/music_generation`
+   against the MiniMax reference first; `poll_music_task` is the obvious
+   skeleton to reuse but should not be marked done until verification.
+2. **Music task-id branch (cover).** Replace the explicit `"async poller
+   not yet wired"` error in `run_cover` with the same backend poll/asset
+   persistence path. Until then, cover succeeds only when MiniMax returns
+   the immediate `audio_url`.
+3. **Lyrics editing mode and `lyrics_optimizer`.** Upstream supports both;
+   Lumio only sends `mode: "write_full_song"` and never asks MiniMax to
+   draft lyrics when `lyrics` is omitted.
+4. **Model selection.** Director cannot pick `music-2.5` / `music-2.0`;
+   `music-2.6` is hardcoded. Worth exposing once a price/style delta is
+   documented.
+5. **Output format toggle.** Body hardcodes `output_format: "url"`; `hex`
+   / `base64` would be useful for offline generation and tests.
 
 ## See also
 

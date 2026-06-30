@@ -30,6 +30,15 @@ interface ProjectBudget {
   limitUsd: number;            // user-set spend cap for this project
   spentUsd: number;            // running actual, debited per Asset
   hardStop: boolean;           // block generations when spent >= limit
+  currency: "USD" | "EUR" | "JPY"; // display currency for the cap
+}
+
+interface ManualBalance {
+  /** Starting balance for pay-as-you-go keys that have no Token Plan
+   *  endpoint. The local ledger still debits `balance.spentUsd` below
+   *  this figure for the header badge fallback. */
+  startingBalanceUsd: number;
+  currency: "USD" | "EUR" | "JPY";
 }
 ```
 
@@ -172,22 +181,34 @@ interface Clip {
 }
 ```
 
-## Voices
+
+## Ledger
+
+Per-generation cost ledger persisted at `<project>/ledger.json`. Every
+successful MiniMax call debits a `UsageEntry` here; the header badge
+uses the running total when the live Token Plan endpoint isn't
+available.
 
 ```ts
-interface Voice {
-  id: string;                 // MiniMax voice_id (system) or local id (clone)
-  label: string;
-  language: string;
-  origin: "system" | "cloned" | "designed";
-  fileId?: string;            // clone sample
-  characterId?: string;       // assigned character
+type BudgetCurrency = "USD" | "EUR" | "JPY";
+
+interface UsageEntry {
+  id: string;
+  kind: AssetKind;
+  costUsd: number;
+  currency: BudgetCurrency;
+  model: string;
+  occurredAt: string;          // ISO
+  label: string;               // short human label, e.g. "video clip"
 }
 ```
 
 ## Render
 
 ```ts
+type RenderResolution = "720p" | "1080p" | "4k";
+type RenderCodec = "h264" | "h265" | "vp9";
+
 interface RenderJob {
   id: string;
   startedAt: string;
@@ -195,9 +216,36 @@ interface RenderJob {
   status: "queued" | "rendering" | "done" | "failed";
   outputPath?: string;
   ffmpegLog?: string;
-  options: { resolution: string; fps: number; format: "mp4"; codec: string };
+  options: {
+    resolution: RenderResolution;
+    fps: number;
+    format: "mp4";
+    codec: RenderCodec;
+    twoPass?: boolean;
+    bitrateKbps?: number;
+  };
 }
 ```
+
+## Voices
+
+The five-system voice ids the UI surfaces are a curated subset of the
+MiniMax catalog:
+
+```ts
+type Language = "en" | "ko" | "zh" | "ja" | "es";
+type VoiceOrigin = "system" | "cloned" | "designed";
+
+interface Voice {
+  id: string;                 // MiniMax voice_id (system) or local id (clone)
+  label: string;
+  language: Language;
+  origin: VoiceOrigin;
+  fileId?: string;            // clone sample
+  characterId?: string;       // assigned character
+}
+```
+
 
 ## Persistence layout
 
@@ -215,7 +263,7 @@ $APPDATA/lumio/
 └─ settings.json             # non-secret preferences (theme, defaults)
 ```
 
-Secrets (the API key) live in the OS keychain, **not** here.
+Secrets (the API key) live in a separate TOML file (`$APPDATA/lumio/secrets.toml`), **not** here.
 
 ## Invariants
 

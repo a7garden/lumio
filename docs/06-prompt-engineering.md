@@ -310,7 +310,7 @@ INPUT (per call):
 - mode:            "t2v" | "i2v" | "fl2v" | "s2v"
 - hasKeyFrame:     bool — a key frame image will be uploaded
 - hasSubjectRef:   bool — a character face reference will be uploaded
-- style:           project-level visual style (3–6 words, optional)
+- style:           project-level visual style, compiled from `Project.visualDirection` via `compileStyleSuffix()` (`src/lib/style.ts`, ≤110 chars)
 - durationSec:     6 | 10
 - resolutionLabel: "720P" | "768P" | "1080P"
 
@@ -622,7 +622,9 @@ ladder in order from cheapest to most invasive.
 
 7. **Token limits.** M3's 1M context is not a license to send the whole
    project every call. Lumio sends the **current scene** plus the
-   project style sheet when expanding further; never the back-catalog of
+   project style suffix (compiled from `Project.visualDirection`, see
+   [04-data-model.md](04-data-model.md) and `src/lib/style.ts`) when expanding
+   further; never the back-catalog of
    clips. Per-shot calls carry the **current shot only** plus one scene
    of context. Phase 2 (whole-screenplay expansion) is the one place
    where a large system prompt is justified.

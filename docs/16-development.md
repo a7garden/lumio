@@ -40,8 +40,9 @@ bun run tauri:dev                # launches the desktop app on http://localhost:
 ```
 
 Inside the running app, open **Settings → API key** and paste a MiniMax Token
-Plan subscription key. The key is held in the OS keychain by the Rust process
-(`keyring` crate); the webview only ever sees a masked prefix.
+Plan subscription key. The key is held in a local TOML file
+(`$APPDATA/lumio/secrets.toml`, 0600 on Unix) by the Rust process; the
+webview only ever sees a masked prefix.
 
 ### Why `gen-icon` is part of setup
 
@@ -129,7 +130,7 @@ Lumio/
 │  ├─ src/
 │  │  ├─ lib.rs              # `run()` — tracing_subscriber init + builder
 │  │  ├─ commands.rs         # #[tauri::command] surface (the only bridge)
-│  │  ├─ state.rs            # AppState + OS keychain (keyring)
+│  │  ├─ state.rs            # AppState + secrets.toml
 │  │  └─ minimax/            # one module per capability (text, image, video, speech, music, …)
 │  └─ tauri.conf.json        # productName, devUrl=5180, bundle.icon list
 ├─ scripts/
@@ -168,7 +169,7 @@ The full list lives in `AGENTS.md`. The ones that bite new contributors:
 | `RUST_LOG`                | `lumio=info,tauri=info`    | Standard `tracing-subscriber` `EnvFilter` directive. `src-tauri/src/lib.rs` calls `EnvFilter::try_from_default_env()` and falls back to that string. Examples: `RUST_LOG=lumio=debug`, `RUST_LOG=minimax=trace,tauri=warn`. |
 | `TAURI_DEV_HOST`          | _(unset)_                  | When set, Vite binds to that host and HMR runs over `ws://<host>:5181`. The Cargo profile picks it up automatically — you do **not** need to touch code. |
 
-The MiniMax API key itself is never an env var — it lives in the OS keychain
+The MiniMax API key itself is never an env var — it lives in `$APPDATA/lumio/secrets.toml`
 and is loaded by `state.require_key()`. See
 [02 — Integration Boundary](02-integration-boundary.md#1-the-api-key-must-not-live-in-the-webview).
 
@@ -220,7 +221,7 @@ worktree, the `BUN_INSTALL_CACHE_DIR` redirect above gives most of the win.
 | Symptom                                                                                          | Likely cause                                            | Fix                                                                                          |
 | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `tauri dev` fails before the window opens: "icon not found" / "Failed to load icon".              | First-run icon assets missing (see [Why `gen-icon` is part of setup](#why-gen-icon-is-part-of-setup)). | `bun scripts/gen-icon.mjs && bunx tauri icon src-tauri/icons/source.png`                     |
-| Every command returns `NoApiKey` / keychain prompt never appears.                               | Frontend cannot read the OS keychain — the key was never set in Settings. | Open **Settings → API key** in the running app and paste a Token Plan subscription key.       |
+| Every command returns `NoApiKey` / key never loads.                                            | Frontend cannot read secrets.toml — the key was never set in Settings. | Open **Settings → API key** in the running app and paste a Token Plan subscription key.       |
 | `CORS`, `Access-Control-Allow-Origin`, or `WebSocket` errors in DevTools when calling MiniMax.  | **Boundary violation.** The webview is reaching out to MiniMax directly. The integration boundary is Rust-only. | Remove the frontend `fetch`/`WebSocket`. Add a `#[tauri::command]` in `src-tauri/src/commands.rs` and an `invoke` wrapper in `src/lib/tauri.ts`. See [02 — Integration Boundary](02-integration-boundary.md). |
 | `WebSocket` constructor rejects a custom `Authorization` header.                                 | You are trying to set headers a browser `WebSocket` cannot set (the TTS path is exactly this). | The Rust side opens the socket via `tokio-tungstenite`. Expose a command like `minimax_generate_speech`; the webview gets a local asset back. |
 | `tauri build` exits with "icon missing `Square*Logo.png`" on macOS/Windows.                       | `tauri icon` was run with a source PNG of the wrong size or the output directory was overwritten. | Regenerate from `src-tauri/icons/source.png`; confirm the `android/` and `ios/` directories were emitted. |

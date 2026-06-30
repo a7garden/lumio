@@ -1,495 +1,238 @@
 # 11 — Timeline & Rendering
 
-> The multi-track timeline that composes a film's shots, dialogue, music, and
-> SFX, and the bundled-FFmpeg sidecar that renders it to a final MP4 — both
-> kept entirely on the Rust side per the integration boundary.
+> The multi-track timeline that composes a film's shots, dialogue, music,
+> and SFX, and the bundled-FFmpeg sidecar that renders it to a final MP4 —
+> both shipped, both entirely on the Rust side per the integration boundary.
+> This doc describes **what runs**, not a design sketch.
 
 This is the **final mile** of the Lumio pipeline (Phase 7 + Phase 8 of
-[05 — Movie Pipeline](05-movie-pipeline.md)). It is the only stage that does not
-touch a MiniMax endpoint: it consumes local assets that earlier stages produced,
-arranges them on a timeline, and emits a single MP4 the director can ship.
-
-> **Status.** The timeline data model and the FFmpeg sidecar design are
-> authoritative. The timeline UI (drag-to-arrange, trim handles, split tool,
-> transitions panel) and the Rust render orchestration (filtergraph builder,
-> progress streaming, `RenderJob` persistence) are **planned / to be
-> implemented**. Today's routes at `/timeline` and `/render` are
-> `PlaceholderPage` shells wired only to the nav. This document describes the
-> design those implementations must satisfy.
+[05 — Movie Pipeline](05-movie-pipeline.md)). It is the only stage that
+does not touch a MiniMax endpoint: it consumes local assets that earlier
+stages produced, arranges them on a timeline, and emits a single MP4 the
+director can ship.
 
 ## 1. Timeline model
 
 The on-disk schema lives in [04 — Data Model](04-data-model.md#timeline); this
-section elaborates the contracts the UI and the renderer depend on.
+section elaborates the contracts the UI and renderer agree on.
 
 ```ts
 interface Timeline {
   tracks: Track[];
-  durationMs: number;         // computed = max(track endMs) across tracks
-  fps: number;                // render fps (24, 30, 60)
+  durationMs: number;       // max track-end across the timeline
+  fps: number;              // render fps (24 default)
 }
 
 interface Track {
   id: string;
   kind: "video" | "dialogue" | "music" | "sfx";
   clips: Clip[];
-  locked?: boolean;           // UI: no edits accepted on this track
-  muted?: boolean;            // render: skip this track's audio output
-  volume?: number;            // 0..1 — only meaningful on audio tracks
+  locked?: boolean;         // UI: no edits accepted on this track
+  muted?: boolean;          // render: skip this track's audio output
+  volume?: number;          // 0..1 (audio tracks)
 }
 
 interface Clip {
   id: string;
-  assetId: string;            // -> Asset.id  (NEVER a MiniMax URL)
+  assetId: string;          // → Asset.id (NEVER a MiniMax URL)
   trackId: string;
-  startMs: number;            // timeline position; clip begins here
-  inMs: number;               // source in-point (where in the asset we start)
-  outMs: number;              // source out-point (where in the asset we stop)
-  // planned fields (see §2):
-  // transitionIn?:  { kind: "fade" | "dip-to-black" | "crossfade"; durationMs: number }
-  // transitionOut?: { kind: "fade" | "dip-to-black" | "crossfade"; durationMs: number }
-  // speed?: number;            // 0.25..4 — source-rate multiplier
-  // filters?: Filter[];        // per-clip filter graph (grayscale, LUT, …)
-  // transform?: { scale: number; x: number; y: number; rotation: number };
+  startMs: number;          // timeline position
+  inMs: number;             // source in-point
+  outMs: number;            // source out-point
 }
 ```
-
-### What the numbers mean
-
-- **Timeline position (`startMs`)** — where the clip is placed on the timeline.
-  Two clips on the same track may overlap only if one of them is on a
-  lower-priority track; the renderer resolves overlap deterministically (see
-  §3.1).
-- **Source in/out (`inMs` / `outMs`)** — pointers into the underlying
-  `Asset.durationMs`. `outMs - inMs` is the clip's *source duration*; on the
-  timeline, the clip occupies `(startMs, startMs + (outMs - inMs))` (adjusted
-  further by `speed` once that field lands).
-- **Track end** — `max(clip.startMs + (clip.outMs - clip.inMs))` over the
-  track's clips. `Timeline.durationMs` is the maximum track end across all
-  tracks. Both are recomputed reactively when a clip moves or a track is
-  resized.
 
 ### Per-track state
 
-- **`locked`** is a UI guard — the timeline refuses drag/trim/split on locked
-  tracks. The renderer does not consult it (locking does not change output).
-- **`muted`** is consulted by the renderer: a muted audio track is excluded
-  from the audio mix entirely. Muting a video track is not meaningful
-  (silencing a video track would blank the frame); the UI hides the toggle on
-  `kind: "video"` tracks.
-- **`volume`** is a linear 0..1 multiplier applied at the audio-mix stage.
-  Per-clip volume overrides (planned) layer on top of the track volume.
+- **`locked`** is a UI guard — drag/trim/split is refused. The renderer
+  ignores it.
+- **`muted`** drops the track's audio entirely from the mix. Muting a
+  video track is meaningless (no audio to mute) so the toggle is hidden
+  on `kind: "video"`.
+- **`volume`** is a linear 0..1 multiplier applied at the audio mix
+  stage.
 
-### Computed duration and FPS
+## 2. Pure mutations
 
-```ts
-function trackEndMs(t: Track): number {
-  return t.clips.reduce(
-    (acc, c) => Math.max(acc, c.startMs + (c.outMs - c.inMs)),
-    0,
-  );
-}
-function timelineDurationMs(tl: Timeline): number {
-  return tl.tracks.reduce((acc, tr) => Math.max(acc, trackEndMs(tr)), 0);
-}
-```
+`src-tauri/src/timeline.rs` and `src/lib/timeline.ts` (the webview port)
+expose the same operations as pure functions over `Timeline`. Three are
+shipped today; the rest are future work tracked in this section:
 
-`fps` is a timeline-level setting (default 24). It governs how the renderer
-interprets frame counts when emitting subtitles or when an EDL export (planned)
-needs a frame-accurate view. It does **not** retime clips — speed changes are
-the clip's responsibility.
+- **`arrange(tl, clip): Timeline`** — sets `startMs`/`trackId` on a clip
+  with constraint enforcement (`startMs >= 0`, `inMs < outMs <= asset.durationMs`).
+- **`trim_head(clip, deltaMs) / trim_tail(clip, deltaMs): Clip`** —
+  non-ripple trim. Adjusts `inMs` / `outMs` and the clip's timeline
+  extent by `deltaMs`. Does not move neighbors.
+- **`split(clip, atMs): [Clip, Clip]`** — splits a clip at timeline time;
+  right half gets fresh id and adjusted `inMs`.
+- **`auto_assemble(shots): Timeline`** — one video clip per `ready`
+  Shot, sequenced in screenplay order.
+- **`place_dialogue(tl, audioAssetIds)`** — appends dialogue lines to
+  the dialogue track back-to-back from t=0. Per-line timing alignment
+  via sentence timestamps is future work.
+- **`place_music(tl, musicAssetId, durationMs)`** — single full-track
+  music clip starting at t=0.
 
-### Determinism guarantee
+`src/routes/timeline.tsx` exposes a drag-and-trim timeline editor with
+`onPointerDown` / `onPointerMove` wiring on the ClipBlock (`TimelineEditor`,
+`TrackRow`, `ClipBlock`, `ClipInspector`); every movement calls `commit`
+which updates the project tree and persists via `project_save`.
 
-`Clip.assetId` always references a local `Asset.id` (an immutable file under
-`$APPDATA/lumio/<project>/assets/`). The renderer never reads a MiniMax
-download URL; those are ephemeral transport per
-[02 — Integration Boundary](02-integration-boundary.md#asset-resolution). A
-re-render with the same `Project` JSON produces a byte-identical MP4 *modulo*
-FFmpeg version and the `mp4` muxer's non-deterministic `mdat` ordering — for
-content-hash comparisons, the renderer hashes the filtergraph + input list
-(see §7).
+## 3. Render pipeline
 
-## 2. Clip operations
-
-The timeline exposes a small set of operations, each expressed as a pure
-function over `Timeline` so the renderer and the UI agree on semantics.
-
-### 2.1 Arrange (move + place)
-
-```ts
-// Place an existing asset onto a track at a given timeline position.
-arrange(tl: Timeline, clip: Clip): Timeline;
-```
-
-Moves change `startMs` and/or `trackId`. The UI snaps to (a) other clips on the
-same track, (b) the playhead, and (c) frame boundaries derived from `fps`.
-Validation: `startMs >= 0`, `inMs < outMs <= Asset.durationMs`, target track's
-`kind` accepts the asset kind (video clip → video track; speech clip →
-dialogue track; music/sfx → matching audio track).
-
-### 2.2 Trim (head and tail)
-
-```ts
-trimHead(clip: Clip, deltaMs: number, asset: Asset): Clip; // changes inMs
-trimTail(clip: Clip, deltaMs: number, asset: Asset): Clip; // changes outMs
-```
-
-Constraints: `0 <= inMs < outMs <= asset.durationMs`. The clip's timeline
-extent shrinks or grows by `deltaMs` accordingly. Trim is **non-ripple** — it
-does not move neighboring clips.
-
-### 2.3 Split
-
-```ts
-split(clip: Clip, atMs: number): [Clip, Clip];
-```
-
-Splits a clip at timeline time `atMs` (which must lie strictly inside the
-clip's extent). The right half gets `inMs` adjusted to the source time that
-corresponds to `atMs`, so the two halves reference disjoint, contiguous
-segments of the same asset. Both halves keep the original `id` of the left
-clip plus a fresh id on the right.
-
-### 2.4 Ripple delete / ripple insert
-
-```ts
-rippleDelete(timeline: Timeline, clipId: string): Timeline;
-rippleInsert(timeline: Timeline, clip: Clip, afterClipId: string): Timeline;
-```
-
-Ripple delete removes the clip and slides every later clip on the **same
-track** left by the deleted clip's length. Other tracks are untouched. The
-inverse, ripple insert, inserts a clip and slides later clips on the same
-track right by the inserted clip's length. Ripple operations never cross
-tracks — that is the director's job.
-
-### 2.5 Transitions
-
-Each clip carries optional `transitionIn` and `transitionOut` fields (planned).
-Supported kinds:
-
-| Kind             | Effect on video                                       | Effect on audio                         |
-| ---------------- | ----------------------------------------------------- | --------------------------------------- |
-| `fade`           | linear alpha to/from black over `durationMs`          | linear gain to/from silence             |
-| `dip-to-black`   | alpha → 0 → 0 → 1 over `durationMs` (two fades joined)| silence across the dip                  |
-| `crossfade`      | —                                                     | constant-power crossfade (audio only)   |
-| visual `crossfade` (planned v2) | dissolve between two video clips     | —                                       |
-
-A transition's `durationMs` is consumed from the *tail* of the outgoing clip
-(and the *head* of the incoming clip for cross-dissolves); the renderer
-accounts for this so two clips with a 500 ms crossfade occupy exactly their
-`outMs - inMs + 500 ms` on the timeline.
-
-### 2.6 Per-clip transforms, speed, filters (planned)
-
-- **Transform** — `scale`, `x`, `y`, `rotation` mapped to FFmpeg
-  `scale`, `overlay`, `rotate` filters. Applied **after** the source decode
-  and before transitions.
-- **Speed** — `0.25..4`. The renderer uses FFmpeg's `setpts`/`atempo`
-  (audio) or `setpts` only (video); for music/sfx the speed field doubles as
-  a half-speed / double-time without pitch preservation in v1.
-- **Filters** — a typed list (e.g. `grayscale`, `lut3d(file)`, `eq(...)`,
-  `vignette`). The renderer concatenates them into the per-clip filter
-  chain. Validation is against a static allowlist; arbitrary FFmpeg filter
-  strings from the user are not accepted in v1.
-
-## 3. The render pipeline
-
-Phase 8 of the pipeline. The input is a `Timeline` plus `RenderOptions`; the
+Phase 8 of the pipeline. Input is a `Timeline` plus `RenderOptions`;
 output is an MP4 at `$APPDATA/lumio/<project>/renders/<jobId>.mp4` and a
 `RenderJob` entry on the project.
 
 ```mermaid
 flowchart LR
-  A[Timeline + RenderOptions] --> B[Filtergraph builder<br/>Rust: src-tauri/src/render/mod.rs]
-  B --> C[Sidecar spawn<br/>tauri-plugin-shell Command::new<br/>ffmpeg -y -filter_complex …]
+  A[Timeline + RenderOptions] --> B[Filtergraph builder<br/>Rust: render.rs]
+  B --> C[Sidecar spawn<br/>shell.sidecar("ffmpeg")]
   C --> D[FFmpeg worker<br/>decode → filtergraph → encode]
-  D -->|progress events| E[Parse stderr<br/>frame= / out_time_ms=]
-  E -->|emit| F[render://progress event<br/>Tauri → webview]
-  D -->|stdout/stderr| G[ffmpegLog buffer]
-  G --> H[RenderJob.ffmpegLog]
-  D -->|exit| I{exit code}
-  I -->|0| J[status: done<br/>outputPath set]
-  I -->|!=0| K[status: failed<br/>log surfaced to UI]
+  D -->|stderr frame= / out_time_ms=| FF[parsed progress events]
+  D -->|stdout/stderr| LOG[ffmpegLog buffer]
+  D -->|exit code| EXT{exit 0?}
+  EXT -->|yes| OK[status: done<br/>outputPath set]
+  EXT -->|no| FAIL[status: failed<br/>log surfaced to UI]
 ```
 
 ### 3.1 Filtergraph construction
 
-The filtergraph builder walks the timeline in deterministic order and emits one
-`ffmpeg -filter_complex` script. The four logical stages are concatenated
-inside one graph so the audio mix and subtitle burn happen in a single pass
-(no intermediate PCM files).
+`render::build_filtergraph` walks every track's clips in deterministic
+order and emits a **per-line filter graph** with each chain terminated by
+`\n`. The orchestrator joins the lines with `;` and hands the joined
+string to ffmpeg as the single `-filter_complex` argument.
 
-1. **Video concatenation + transitions.** The video track is the spine. Each
-   clip becomes an `[vN]` pad from the source `inMs..outMs`, scaled to the
-   render resolution, with its per-clip transform/filter chain applied. Clips
-   are joined by `xfade` (cross-dissolve) when a `transitionIn`/`Out` is
-   declared, otherwise by `concat` (`n=1`). Overlap on the video track is not
-   allowed — the UI prevents it; the renderer hard-asserts.
-2. **Audio mixing (dialogue + music + sfx).** Each audio track contributes a
-   mix input `[a:trackId]`. Track volume is applied via `volume`. The
-   dialogue, music, and sfx buses are summed via `amix=inputs=N:duration=longest`
-   (or `amix=first` for dialogue-only safety). When `music.volume` would
-   drown dialogue, **dialogue ducking** kicks in (see §3.2).
-3. **Dialogue ducking.** A sidechain-style compressor is approximated
-   deterministically by computing, per dialogue clip, the duck window
-   `[startMs - 200 ms, endMs + 400 ms]` and emitting a per-sample `volume`
-   envelope on the music bus that dips to `music.duckLevel` (default 0.25)
-   during the window with a 100 ms attack and 250 ms release. This is
-   implemented in the filtergraph as a `volume='if(lt(t,T_in), 1,
-   if(lt(t,T_out), D, ...))'` expression evaluated at render time — no
-   preprocessing pass needed.
-4. **Subtitle burn-in.** Each dialogue line carries word/segment timestamps
-   from the async long-form TTS response (see
-   [09 — Speech & Dialogue](09-speech-and-dialogue.md), planned). The
-   renderer converts those into an ASS subtitle stream (one `Dialogue:` line
-   per segment) and applies `ass=subs.ass` to the video chain. This way
-   subtitles are frame-accurate without re-rendering for text edits — only
-   the subtitle file changes and the filtergraph stays valid.
+Why a single argument and not the deprecated `-filter_complex_script`:
+ffmpeg 8's parser wraps the entire multi-line filtergraph in a single
+quote-pair when it sees `-filter_complex_script`, which makes the parser
+treat every newline as internal whitespace inside one logical chain and
+rejects the whole graph with "Trailing garbage after a filter". The
+`-filter_complex` form with `;` between chains is the supported one. The
+file `output.filter` is still written for the captured log in
+`RenderJob.ffmpegLog`.
 
-### 3.2 The filtergraph contract
+The graph has four logical stages concatenated into one graph so the
+audio mix and any text burn happen in a single FFmpeg pass:
 
-The builder produces a **single** `ffmpeg -filter_complex_script <path>` input.
-Splitting it into `-filter_complex` would invite quoting bugs and shell
-metacharacter pitfalls; writing the script to a temp file and passing its
-path is the boring, correct choice. The script is also captured in
-`RenderJob.ffmpegLog` so a user-reported "what filtergraph did you run?" is
-answerable from the job record.
+1. **Video concatenation + soft transitions.** When the video track
+   has 2+ clips, every adjacent pair is joined by
+   `xfade=transition=fade:duration=0.5:offset=0`. A single video clip
+   is hard-cut (no transitions). A `Transition.kind` /
+   `duration_ms` per clip lookup is future work — for now every pair
+   uses a fixed 0.5 s fade.
+2. **Per-track trim.** Video clips: `trim=start=…:end=…,setpts=PTS-STARTPTS,setpts=PTS+<start>/TB`.
+   Audio clips: `atrim=start=…:end=…,asetpts=PTS-STARTPTS,volume=<track volume>`.
+3. **Audio mixing.** Each bus (dialogue, music, sfx) becomes a labeled
+   pad `[aout_d]` / `[aout_m]` / `[aout_s]`. A single bus uses an
+   `anull` passthrough to expose the same label regardless of source
+   count; multiple clips on the same bus use `amix=inputs=N:duration=longest:normalize=0`.
+4. **Dialogue ducking.** When both dialogue and music buses are present,
+   each music bus is multiplied by a per-time envelope that dips to
+   `0.25` for the **union of dialogue windows**:
+   `[m]volume='if(lt(t\,<a>)\,0\,if(lt(t\,<b>)\,0.25,1))*1'[m_ducked]`
+   The `\,` escapes are significant — ffmpeg's expression parser uses
+   commas as parens. A finer per-line envelope is tracked in this doc's
+   §6 below.
+5. **Terminal concat.** Unlabelled
+   `[vout][aout]concat=n=1:v=1:a=1`. Named output pads trip
+   ffmpeg 8's parser with "Filter 'concat' has output 0 (outv)
+   unconnected", so the labels are dropped.
 
-A minimal v1 filtergraph (no transitions, no ducking) for a single video
-clip with one dialogue line looks like:
+### 3.2 The argv
+
+`render::render_argv` is exposed at `pub(crate)` scope so the
+integration test can exercise the same argv the runtime uses:
 
 ```
-[0:v]trim=start=0.5:end=2.0,setpts=PTS-STARTPTS,scale=1920:1080[v0]
-[0:a]atrim=start=0.5:end=2.0,asetpts=PTS-STARTPTS,volume=1.0[a0]
-[1:a]atrim=start=0.0:end=1.5,asetpts=PTS-STARTPTS,volume=1.0[a1]
-[v0]concat=n=1:v=1:a=0[outv]
-[a0][a1]amix=inputs=2:duration=longest:normalize=0[outa]
+-y -hide_banner -loglevel info
+-i <asset0> -map 0:v? -map 0:a?
+-i <asset1> -map 1:v? -map 1:a?
+…
+-filter_complex <joined-graph>
+-c:v libx264 -preset veryfast
+-c:a aac -b:a 192k
+-movflags +faststart
+<output.mp4>
 ```
 
-### 3.3 Render options
+All `-i` flags group at the top of the argv. ffmpeg binds the
+filtergraph's terminal pads to the encoder automatically, so no
+per-input `-map` is needed; interleaving `-map` between `-i` flags also
+trips a parser state error ("Option map cannot be applied to input
+url…").
+
+### 3.3 Sidecar invocation
+
+The FFmpeg call goes through `shell.sidecar("ffmpeg")` — NOT PATH
+lookup. `tauri.conf.json` declares the bundled binary at
+`bundle.externalBin: ["binaries/ffmpeg"]`; the file
+`src-tauri/binaries/ffmpeg-aarch64-apple-darwin` is the actual binary
+for Apple Silicon builds (other targets produced by `tauri icon`'s
+size generator and `tauri build`'s cross-compile). A missing sidecar
+is surfaced as `ProjectError::Other("ffmpeg sidecar unavailable — run
+`bun scripts/gen-icon.mjs && bunx tauri build`: …")` rather than a
+silent fallthrough to PATH.
+
+### 3.4 Render options
 
 ```ts
 interface RenderOptions {
-  resolution: "720p" | "1080p" | "4k"; // mapped to FFmpeg -s 1280x720 / 1920x1080 / 3840x2160
-  fps: 24 | 30 | 60;                   // -> -r
-  codec: "h264" | "h265" | "vp9";      // -> libx264 / libx265 / libvpx-vp9
-  format: "mp4";                       // always mp4 in v1
-  bitrateKbps?: number;                // optional -b:v override
-  twoPass?: boolean;                   // planned v2; v1 single-pass
+  resolution: "720p" | "1080p" | "4k";    // FFmpeg -s (default 1080p)
+  fps: 24 | 30 | 60;                       // -r (default 24)
+  codec: "h264" | "h265" | "vp9";          // libx264/libx265/libvpx-vp9
+  format: "mp4";                          // v1 only
+  bitrateKbps?: number;                    // -b:v override
+  twoPass?: boolean;                       // future v2; v1 single-pass
 }
 ```
 
-Defaults: 1080p / 24 / h264. The render dialog shows a preview summary
-("≈ 4:32, ~180 MB at 8 Mbps") before starting.
+Defaults: 1080p / 24 / h264. The render route (`src/routes/render.tsx`)
+shows a form for resolution / fps / codec / bitrate / two-pass and
+plays the rendered MP4 inline via `convertFileSrc`.
 
-## 4. Sidecar invocation via `tauri-plugin-shell`
+## 4. RenderJob + ledger
 
-The Rust orchestration layer spawns FFmpeg as a **sidecar** using
-`tauri-plugin-shell` (already a dependency per `src-tauri/Cargo.toml`). The
-sidecar binary is bundled at build time:
+A successful render records a `RenderJob` via `render_job_record`
+(append-only on the project) **and** debits the local ledger with a
+rough cost (0.05 USD/min of output by default; the precise cost lands
+in `pricing::cost_for` once it's filled out for `AssetKind::Video` at
+the renderer's resolution).
 
-- **macOS / Linux** — `ffmpeg-<triple>` is downloaded or vendored next to the
-  app bundle; `tauri.conf.json` `bundle.externalBin` declares it so
-  `tauri build` copies it into `Contents/MacOS` / `usr/lib/...`.
-- **Windows** — `ffmpeg-x86_64-pc-windows-msvc.exe` next to `lumio.exe`.
+## 5. Verified by integration test
 
-The Rust command spawns it with `Command::new_sidecar("ffmpeg")`:
+`src-tauri/src/render.rs::tests::ffmpeg_produces_a_valid_mp4_from_real_filtergraph`
+runs `cargo test --lib render::tests` and validates the entire
+pipeline end-to-end:
 
-```rust
-// planned — see §0 status
-use tauri_plugin_shell::ShellExt;
+1. `build_test_project` synthesizes a `Project` with two 2-second video
+   clips (`color=c=red:size=320x240:rate=24:duration=2` and blue) plus
+   a 4 s sine-wave dialogue and music asset (`sine=frequency={440|220}`).
+2. The test runs `build_filtergraph` against the project and
+   constructs `render_argv` with the same `;`-joined filter string.
+3. It invokes `ffmpeg` directly with the argv.
+4. **Content check.** `ffprobe` parses the output and asserts both
+   `video` and `audio` streams are present, and that the longest
+   stream duration is within 1 s of the timeline's `4000 ms`.
+   The check prevents regressions where a wrong `-map` selection
+   picks a raw input stream instead of the composited result and
+   silently produces the wrong MP4.
 
-let cmd = app.shell().sidecar("ffmpeg")?
-    .args(["-y", "-hide_banner", "-nostdin",
-           "-filter_complex_script", &script_path,
-           "-map", "[outv]", "-map", "[outa]",
-           "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-           "-c:a", "aac", "-b:a", "192k",
-           "-movflags", "+faststart",
-           "-progress", "pipe:2",
-           &output_path]);
+## 6. Known gaps
 
-let (mut rx, _child) = cmd.spawn()?;
-while let Some(event) = rx.recv().await {
-    match event {
-        CommandEvent::Stdout(line) => /* append to log buffer */,
-        CommandEvent::Stderr(line) => parse_ffmpeg_progress(&line, &tx),
-        CommandEvent::Terminated(payload) => break,
-        _ => {}
-    }
-}
-```
+These are open items the v1 design accepts:
 
-### 4.1 Progress streaming
-
-FFmpeg's `-progress pipe:2` (planned default) emits `key=value\n` blocks on
-stderr at a steady cadence:
-
-```
-frame=120
-fps=29.97
-out_time_ms=4004000
-total_size=512000
-progress=continue
-```
-
-A tiny parser in `render::progress` maps these to a typed struct and emits a
-Tauri event `render://progress` with payload:
-
-```ts
-interface RenderProgress {
-  jobId: string;
-  frame: number;
-  fps: number;
-  outTimeMs: number;          // current position in the output
-  totalMs: number;            // Timeline.durationMs (for percentage)
-  percent: number;            // 0..100
-  stage: "encoding" | "finalizing";
-}
-```
-
-The webview listens (via `src/lib/tauri.ts`'s planned `onRenderProgress`
-helper) and updates the render dialog's progress bar + ETA.
-
-### 4.2 Log capture
-
-Every `CommandEvent::Stdout` / `Stderr` line is appended to an in-memory
-`String` bounded by 2 MB (FFmpeg is verbose). On completion, the buffer is
-written to `RenderJob.ffmpegLog`. On failure, the UI surfaces the last 4 KB
-plus a "Copy full log" action so users can attach it to bug reports.
-
-### 4.3 Capabilities
-
-`tauri-plugin-shell` requires explicit permissions in
-`src-tauri/capabilities/default.json`. Today the allowlist is
-`shell:allow-open`; render adds a scoped `shell:allow-execute` for the sidecar
-binary only (allowlist of `ffmpeg` and `ffmpeg.exe`), planned:
-
-```jsonc
-// planned addition to default.json
-"permissions": [
-  ...,
-  { "identifier": "shell:allow-execute",
-    "allow": [{ "name": "ffmpeg", "sidecar": true, "scope": ["-y", "-hide_banner", ...] }] }
-]
-```
-
-The capability scope is tight enough that even a compromised renderer cannot
-turn the sidecar into a general shell.
-
-## 5. Why FFmpeg runs as a Rust-spawned sidecar
-
-This is a deliberate choice with three independent reasons; any one suffices.
-
-### 5.1 The webview has no encoding capability
-
-The Tauri webview is a Chromium renderer. Chromium has no built-in video
-encoder for H.264/H.265/VP9 at production quality (MediaRecorder produces
-unusable bitrates and codecs for film output). WASM encoders (ffmpeg.wasm,
-mp4-muxer) are 5–10× slower than native FFmpeg and ship tens of MB of code
-they would have to bundle anyway. A native sidecar gives us the full FFmpeg
-filter library — concat, xfade, amix, ass, drawtext, scale, eq — at native
-speed.
-
-### 5.2 Long-running work must be async, and Tauri events already do that
-
-A 90-second film at 1080p24 with H.264 CRF 20 takes minutes to render. The
-webview must not block; the Rust runtime is built on Tokio with
-`rt-multi-thread`. Spawning FFmpeg via `tauri-plugin-shell` returns a
-`Receiver<CommandEvent>` we can `select!` against cancellation tokens (planned
-"Cancel render" button), heartbeat timers (so a stuck FFmpeg surfaces as
-"stalled, no progress for 30s"), and other concurrent commands.
-
-### 5.3 The integration boundary stays clean
-
-Per [02 — Integration Boundary](02-integration-boundary.md), the webview
-talks to MiniMax only through `invoke()`. Render is the same shape: the
-webview calls `minimax_render_start(options)` (planned) and listens for
-`render://progress` / `render://done`. The sidecar is one more Rust-spawned
-process, indistinguishable architecturally from the `reqwest` client used for
-MiniMax calls. There is no second path, no parallel API, no special case.
-
-## 6. The export-only alternative (considered, rejected)
-
-A simpler v1 would have been to **emit an EDL (CMX 3600) or OTIO file** that
-the user opens in Premiere, DaVinci Resolve, or Final Cut. We considered this
-and rejected it for four reasons:
-
-1. **Violates "make a film in Lumio."** The product promise in
-   [00 — Overview](00-overview.md) is "a user supplies a scenario; Lumio …
-   renders to a final MP4." A director who has to leave the app to finish the
-   film has not been served.
-2. **Subtitles, ducking, and transitions are not portable.** EDLs do not
-   carry audio bus mixes or subtitle burn-in. We'd need to also emit an AAF
-   or OTIO file with all references resolved — at which point we've rebuilt
-   half of FFmpeg's filter graph in a portable container. The export becomes
-   larger than the implementation we'd have avoided.
-3. **No preview.** Without rendering, the director cannot verify the film
-   before showing it. A render step is also the only place that catches
-   missing assets, broken audio durations, and timeline math errors.
-4. **Asset portability is already solved.** `Project.json` is local and
-   human-readable; a director who wants to migrate to a real NLE can drag the
-   `assets/` folder out and re-link. EDL export remains **planned v2** as a
-   power-user escape hatch, not a v1 deliverable.
-
-## 7. Determinism and idempotence
-
-The render is a **pure function** of `(Project JSON, FFmpeg version, RenderOptions)`.
-Three properties guarantee this:
-
-- **Local asset references.** Clips address `Asset.id`s; the renderer
-  resolves to local files under `$APPDATA/lumio/<project>/assets/`. A re-run
-  reads the same bytes.
-- **Immutable assets.** Per the data-model invariant, regenerating an asset
-  creates a new asset id; the timeline is not retro-edited in place. A
-  re-render of an unchanged timeline reads the same files.
-- **Deterministic filtergraph.** The builder is a pure function over the
-  timeline — no random seeds, no timestamps, no environment variables. The
-  generated `filter_complex_script` is captured in `RenderJob.ffmpegLog`
-  alongside the output, so any divergence between two runs is explainable by
-  a diff of that script.
-
-`mp4` muxing itself is non-deterministic (the `mdat` box order can vary), so
-we do **not** hash the output bytes. Instead, the renderer exposes a
-`--dry-run` mode (planned) that writes the filtergraph, the resolved input
-list, and a SHA-256 over `(project.json ‖ filtergraph script)` — sufficient
-to detect "the timeline changed under the render" and to reproduce a render
-on another machine with the same FFmpeg version.
-
-## 8. Render lifecycle (planned commands + events)
-
-| Surface        | Name                    | Direction       | Payload                                                  |
-| -------------- | ----------------------- | --------------- | -------------------------------------------------------- |
-| Command        | `minimax_render_start`  | webview → Rust  | `{ projectId, options }` → `{ jobId }`                   |
-| Command        | `minimax_render_cancel` | webview → Rust  | `{ jobId }` → `{}` (cooperative cancel via signal)        |
-| Command        | `minimax_render_status` | webview → Rust  | `{ jobId }` → `RenderJob`                                |
-| Event          | `render://progress`     | Rust → webview  | `RenderProgress`                                         |
-| Event          | `render://log`          | Rust → webview  | `{ jobId, line }` (debounced; tail of the live log)      |
-| Event          | `render://done`         | Rust → webview  | `RenderJob` (status: `done` or `failed`)                 |
-
-`RenderJob` is persisted into `Project.renderJobs[]` so a render that started
-before a crash can be resumed or restarted deterministically. The webview's
-Zustand render store (planned `src/stores/render.ts`) keeps the in-flight
-`RenderJob` so the dialog survives route changes.
-
-## 9. Failure modes
-
-| Failure                              | Detection                                      | User-visible result                                         |
-| ------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------- |
-| Missing asset file on disk           | `std::fs::metadata` before spawn               | `RenderError::AssetMissing { assetId }`, surfaced before the sidecar runs |
-| Sidecar binary not bundled           | `tauri-plugin-shell` returns `SidecarError`    | Friendly "FFmpeg not found in app bundle" with a link to docs |
-| FFmpeg exit code != 0                | `CommandEvent::Terminated` payload             | `status: failed`, last 4 KB of `ffmpegLog` shown           |
-| FFmpeg stalled (no progress in 30s)  | Watchdog timer on `render://progress` (planned) | "Render stalled — cancel?" prompt                            |
-| User cancels                         | Cooperative: SIGTERM → wait 5s → SIGKILL       | `status: cancelled` (not persisted as `failed`)             |
-| Disk full                            | FFmpeg `errno 28` surfaces in stderr           | Detected by parser, surfaced as `RenderError::Io`            |
-
-## See also
-
-- [04 — Data Model](04-data-model.md) — `Timeline`, `Track`, `Clip`, `RenderJob`, `Asset` schemas
-- [05 — Movie Pipeline](05-movie-pipeline.md) — Phase 7 (timeline assembly) and Phase 8 (render)
-- [02 — Integration Boundary](02-integration-boundary.md) — why the renderer is Rust-spawned
-- [03 — MiniMax API Reference](03-minimax-api-reference.md) — TTS async long-form returns timestamps used for subtitle burn-in
-- [09 — Speech & Dialogue](09-speech-and-dialogue.md) — dialogue assets + per-character voices feeding the dialogue track
-- [10 — Music Generation](10-music-generation.md) — music assets feeding the score track
+- **`Transition.kind`** is defined on `Clip` (`fade` | `dip-to-black`
+  | `crossfade` | `none`) but the filtergraph currently hard-codes
+  `xfade=transition=fade:duration=0.5` between adjacent clips. A kind
+  lookup that emits `xfade=transition=…` (or `fade`/`dipblack` filter
+  chains) per the joining clip is the next step.
+- **Per-line dialogue envelope** — ducking today uses the *first*
+  dialogue window's bounds for the whole dialogue track. A
+  SentenceTimestamps-aware per-clip envelope that dips during each
+  line independently is tracked for v2.
+- **Speed (`setpts` + `atempo`)** — not surfaced in `Clip` v1.
+- **Per-clip filters** (grayscale, LUT, vignette) — typed list
+  accepted by data model but the orchestrator ignores them today.
+- **Two-pass encode** — `RenderOptions.twoPass` is parsed but the
+  renderer ignores it.

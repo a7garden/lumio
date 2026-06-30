@@ -1,8 +1,8 @@
 # 15 — Security
 
 > The API key never crosses into the webview; all sensitive I/O happens in the
-> Rust backend. Lumio is local-first: no telemetry, no remote project sync, no
-> secrets on disk.
+> Rust backend. Lumio is local-first: no telemetry, no remote project sync. The
+> key lives in a local TOML file restricted to owner-only permissions.
 
 This document grounds every claim in the code under `src-tauri/`, the
 shipped `tauri.conf.json` / `capabilities/default.json`, and `.gitignore`.
@@ -16,29 +16,45 @@ is **never let the webview see it**: any code reachable from the renderer
 (XSS, a compromised npm dep, a malicious rich-text paste handler) is
 treated as partially hostile.
 
-### Storage: OS keychain via the `keyring` crate
+### Storage: local TOML file (`$APPDATA/lumio/secrets.toml`)
 
-| OS      | Backend                | `keyring` crate maps to              |
-| ------- | ---------------------- | ------------------------------------ |
-| macOS   | Keychain Access        | Security.framework generic password  |
-| Windows | Credential Manager     | Win32 CredRead / CredWrite           |
-| Linux   | Secret Service (D-Bus) | libsecret (gnome-keyring, KWallet…)  |
+The key is persisted in a plain TOML file at the app data root:
 
-`src-tauri/src/state.rs` defines the load / set / clear flows, with
-constants `KEYCHAIN_SERVICE = "Lumio"` and
-`KEYCHAIN_ACCOUNT = "minimax-api-key"` (state.rs:14–15):
+```toml
+[minimax]
+api_key = "sk-..."
+```
 
-- **Load at startup** — `AppState::new` (state.rs:25–38) calls
-  `Entry::new(...).get_password()`. A missing record yields `None`, never
-  an error — first-run users see the "no key" prompt, not a crash.
-- **Set** — `set_key` (state.rs:61–73) writes to the keychain *first*, then
-  mirrors into the in-memory `RwLock`. If the keychain write fails, the
-  in-memory copy is never updated, so the two cannot diverge.
-- **Clear** — `clear_key` (state.rs:76–85) calls `delete_credential()`
-  best-effort, then sets the in-memory copy to `None` unconditionally. A
-  stale keychain entry from an OS migration must not block the user's
-  intent to "forget this key".
-- **Read for a request** — `require_key` (state.rs:42–48) returns
+Earlier revisions stored the key in the OS keychain via the `keyring`
+crate. That was dropped: on macOS unsigned `tauri dev` rebuilds,
+`keyring` 3.x opened an *ephemeral* keychain whose entries vanished on
+restart, so "the key disappears after relaunch" became the default dev
+experience. A local file is predictable, easy to back up, and portable
+across machines.
+
+`src-tauri/src/state.rs` defines the load / set / clear flows. The path
+is resolved once in `lib.rs`'s `.setup(|app| …)` hook
+(`app.path().app_data_dir().join("lumio").join("secrets.toml")`) and
+passed into `AppState::new(config_path)`:
+
+- **Load at startup** — `AppState::new` (state.rs) reads the file and
+  deserializes it. A missing file or missing `[minimax].api_key` yields
+  `None`, never an error — first-run users see the "no key" prompt, not a
+  crash. A corrupt file is logged loud so it is distinguishable from
+  "never configured".
+- **Set** — `set_key` serializes the full file and writes it *first*
+  (atomic: stage to `secrets.toml.tmp`, then rename), then mirrors into
+  the in-memory `RwLock`. If the file write fails, the in-memory copy is
+  never updated, so the two cannot diverge.
+- **Permissions** — every write sets the file to **`0600` (owner-only)
+  on Unix**; on Windows it inherits the user-private ACL under
+  `%APPDATA%`. This mitigates the fact that the key is plaintext on disk
+  (the keychain encrypted it at rest) — a deliberate trade for the
+  reliability the keychain could not provide in dev.
+- **Clear** — `clear_key` rewrites the file with the key removed
+  (best-effort) and sets the in-memory copy to `None` unconditionally.
+  A failed rewrite must not block the user's intent to "forget this key".
+- **Read for a request** — `require_key` (state.rs) returns
   `MiniMaxError::NoApiKey` if unset, so every command surfaces the same
   "configure your API key" UX without bespoke guarding.
 
@@ -70,7 +86,7 @@ the plaintext key — `generate_handler!` in `lib.rs:35–47` lists no
 ```mermaid
 flowchart LR
   U[User pastes key] -->|invoke minimax_set_api_key| S[Rust command]
-  S -->|keyring.set_password| K[(OS Keychain)]
+  S -->|atomic write 0600| F[(secrets.toml)]
   S -->|RwLock::write| M[In-memory copy]
   S -->|mask_key| UI[masked sk-…3f2a]
   UI -->|invoke minimax_api_key_status| Web[Webview]
@@ -78,10 +94,12 @@ flowchart LR
   N -->|Authorization: Bearer…| API[(api.minimax.io)]
 ```
 
-The plaintext only ever exists in (a) the OS keychain, (b) the in-memory
-`RwLock` inside the Rust process, and (c) the `Authorization: Bearer …`
-header on outbound HTTPS — never in the webview, never on disk under
-`$APPDATA`, never in a log.
+The plaintext exists in (a) `secrets.toml` on disk (0600, owner-only),
+(b) the in-memory `RwLock` inside the Rust process, and (c) the
+`Authorization: Bearer …` header on outbound HTTPS — never in the
+webview, never in a log. Disk storage is a deliberate trade of the
+keychain's encrypted-at-rest guarantee for restart reliability; the
+0600 permission (§1 "Permissions") is the mitigation.
 
 ## 2. Integration-boundary security rationale
 
@@ -277,13 +295,14 @@ planned. This section is the contract the implementation must satisfy:
   `$APPDATA/lumio/<project>/` and never leaves the machine unless the
   user explicitly exports a render. No cloud-save, no account, no
   per-user identifier sent to any backend.
-- **Secrets are not on disk under `$APPDATA`.** The API key lives in
-  the OS keychain (§1). The only files Lumio writes under `$APPDATA`
-  are generated media assets, the project JSON, and the small settings
-  KV (`tauri-plugin-store`) — none contain credentials. This is why
-  the asset scope includes `$APPDATA/**` (we *do* need previews of
-  those assets) but the keychain path must not appear in any
-  webview-reachable location.
+- **The API key IS on disk, but locked down.** The key lives in
+  `$APPDATA/lumio/secrets.toml` with `0600` permissions (§1) — the one
+  credential-bearing file Lumio writes. Everything else under `$APPDATA`
+  (generated media assets, the project JSON, the `tauri-plugin-store`
+  settings KV) is credential-free. The asset-scope `$APPDATA/**` exists
+  so the webview can preview generated media; `secrets.toml` is never
+  loaded through the `asset:` protocol, and no command exposes its path
+  or contents to the renderer.
 - **No `Origin` trust is given to the webview.** Every privileged
   action — generating media, polling tasks, reading the key — goes
   through an explicit `#[tauri::command]` with typed arguments. There
@@ -303,8 +322,8 @@ planned. This section is the contract the implementation must satisfy:
 - `.env.example` is the *one* allowed dotenv file; it contains only
   non-sensitive overrides (the MiniMax host, the `RUST_LOG` filter)
   and explicitly states that **the API key is not an env var** —
-  it is entered in-app and stored in the OS keychain
-  (`.env.example:15`).
+  it is entered in-app and stored in a local TOML file
+  (`$APPDATA/lumio/secrets.toml`; `.env.example:15`).
 - Tauri build outputs (`src-tauri/target/`, `src-tauri/gen/`) are
   ignored, so compiled binaries never land in git.
 
@@ -313,9 +332,9 @@ planned. This section is the contract the implementation must satisfy:
 | STRIDE | Threat                                                       | Defense in Lumio                                                                                                                       |
 | ------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | **S**poofing | A malicious script impersonates a Tauri command       | Tauri IPC validates the invoke origin; commands are registered explicitly in `generate_handler!` (lib.rs:35–47).                       |
-| **T**ampering | A compromised npm dep tampers with the screenplay editor | The key is in Rust, not in JS. A renderer-side tamper cannot reach the Authorization header or the keychain.                            |
+| **T**ampering | A compromised npm dep tampers with the screenplay editor | The key is in Rust, not in JS. A renderer-side tamper cannot reach the Authorization header, `secrets.toml`, or the in-memory copy.                                              |
 | **R**epudiation | User denies running a generation that consumed quota | Lumio is single-user and local — non-repudiation is not a design goal. The system of record for quota usage is MiniMax's server-side accounting, not the client. [Planned] a per-project event log for user-facing history. |
-| **I**nformation disclosure | API key leaks via logs, screenshots, or local files | Plaintext key only in OS keychain + Rust memory. Webview receives only `sk-…3f2a`. `.gitignore` blocks `.env*`.                         |
+| **I**nformation disclosure | API key leaks via logs, screenshots, or local files | Plaintext key in `secrets.toml` (0600 owner-only) + Rust memory. Webview receives only `sk-…3f2a`. No reqwest tracing logs headers. `.gitignore` blocks `.env*`. |
 | **D**oS | A bug in the webview spawns infinite invocations             | Each `#[tauri::command]` is async on tokio; the token badge is a read-only call. Closing the window cancels in-flight futures.         |
 | **E**oP | JS gains shell / FS access beyond the capability allows     | `capabilities/default.json` is a closed list. `shell:allow-execute` is not granted; FS reach is bounded to `$APPDATA/$APPCACHE/$RESOURCE` (§5). |
 

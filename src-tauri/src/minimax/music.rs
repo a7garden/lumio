@@ -19,6 +19,8 @@ use crate::minimax::error::MiniMaxError;
 pub struct MusicRequest {
     pub prompt: String,
     #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
     pub lyrics: Option<String>,
     #[serde(default)]
     pub instrumental: Option<bool>,
@@ -46,8 +48,9 @@ pub async fn generate(
     req: MusicRequest,
 ) -> Result<String, MiniMaxError> {
     let url = format!("{}/v1/music_generation", api_base());
+    let model = req.model.as_deref().unwrap_or("music-2.6");
     let mut payload = json!({
-        "model": "music-2.6",
+        "model": model,
         "prompt": req.prompt,
         "output_format": "url",
         "audio_setting": { "sample_rate": 44100, "bitrate": 256000, "format": "mp3" }

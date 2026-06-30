@@ -33,14 +33,23 @@ futures-util = "0.3"
 # the Rust side owns the socket (see docs/02-integration-boundary.md).
 tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
 
-# API-key storage in the OS keychain (macOS Keychain / Win CredManager / Secret Service).
-keyring = "3"
+# API-key storage: a local TOML file under the app data root (see state.rs).
+# Replaces the OS keychain (`keyring`), which lost keys across `tauri dev`
+# rebuilds on macOS. The file is written with 0600 perms on Unix.
+toml = "0.8"
 
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
+# Content-addressed asset ids: the SHA-256 of a blob's bytes is its identity
+# and its filename (docs/17 §Asset store). Enables dedup + integrity.
+sha256 = "1"               # lightweight digest for asset ids
+# Per-project local git history (docs/17). Local-only: ssh/https transport
+# disabled, so no libssh2/openssl link for network.
+git2 = { version = "0.19", default-features = false }
 base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 
 [profile.release]
 codegen-units = 1

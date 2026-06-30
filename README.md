@@ -33,7 +33,7 @@ on a timeline that exports a final MP4 via a bundled FFmpeg sidecar.
 
 **The webview never talks to MiniMax.** Every API call is a Tauri command in the
 Rust backend; the React frontend only `invoke()`s commands and listens for
-events. The API key lives in the OS keychain and never crosses into the webview.
+events. The API key lives in a local file (`$APPDATA/lumio/secrets.toml`, owner-only) and never crosses into the webview.
 See [`docs/02-integration-boundary.md`](docs/02-integration-boundary.md).
 
 ## Tech stack
@@ -47,7 +47,7 @@ See [`docs/02-integration-boundary.md`](docs/02-integration-boundary.md).
 | State      | Zustand                                                       |
 | HTTP (Rust)| `reqwest` (rustls) for REST                                   |
 | WS (Rust)  | `tokio-tungstenite` for synchronous TTS (the webview can't)   |
-| Secrets    | `keyring` (macOS Keychain / Win Credential Manager / Secret)  |
+| Secrets    | local TOML file (secrets.toml, 0600 on Unix)                 |
 | Render     | FFmpeg sidecar (`tauri-plugin-shell`)                         |
 
 ## Quick start
@@ -78,7 +78,7 @@ Lumio/
 ├─ src-tauri/                # Rust backend
 │  ├─ src/
 │  │  ├─ commands.rs         # #[tauri::command] surface (the only bridge)
-│  │  ├─ state.rs            # AppState + OS keychain
+│  │  ├─ state.rs            # AppState + secrets.toml
 │  │  └─ minimax/            # one module per modality
 │  └─ tauri.conf.json        # dev port 5180, productName "Lumio"
 └─ docs/                     # design & API reference (English)

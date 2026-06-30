@@ -30,7 +30,7 @@ and must never hold the API key.
 
 - `src-tauri/src/commands.rs` — the command surface (the only webview↔Rust bridge)
 - `src-tauri/src/minimax/<modality>.rs` — one file per MiniMax capability
-- `src-tauri/src/state.rs` — API key (OS keychain) + shared `reqwest::Client`
+- `src-tauri/src/state.rs` — API key (local TOML file: secrets.toml) + shared `reqwest::Client`
 - `src/lib/tauri.ts` — typed `invoke()` wrappers + event types
 - `src/stores/` — Zustand stores (settings: theme/lang; usage: header quota)
 

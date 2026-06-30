@@ -17,7 +17,7 @@ All generation is powered by **MiniMax** models:
 | Speech            | `speech-2.8-hd` (sync WS + async long)     | Dialogue, narration, voiceover             |
 | Music             | `music-2.6` (+ lyrics generation)          | Score, theme songs                         |
 
-The user supplies their own MiniMax API key (stored in the OS keychain). Lumio
+The user supplies their own MiniMax API key (stored in a local TOML file (`$APPDATA/lumio/secrets.toml`)). Lumio
 tracks remaining Token-Plan quota and shows it in the header at all times.
 
 ## Vision
@@ -26,32 +26,49 @@ Generative video tools stop at the clip. A filmmaker needs a **film**: a coheren
 sequence of shots tied together by performance, dialogue, and music. Lumio
 treats the screenplay as the source of truth and orchestrates every modality
 toward one rendered artifact, while keeping the director in control at each
-step (references before video, editable prompts, per-clip regeneration).
+## Implementation status (parity summary)
 
-## Core capabilities
+Every numbered core capability above has shipped in code. Where the
+design pipeline was "the Rust backend owns X" the corresponding
+commands live in `src-tauri/src/commands.rs` (registered in
+`src-tauri/src/lib.rs`) and are mirrored in `src/lib/tauri.ts` and
+`src/lib/project.ts`. Cross-cutting concerns:
 
-1. **Scenario → Screenplay.** A free-text idea is expanded by MiniMax-M3 into a
-   structured screenplay (acts, scenes, shots) with per-shot direction.
-2. **Reference-first look development.** Characters, locations, props, and mood
-   are established with `image-01` *before* any video is generated. Subject
-   references lock a character's face across shots.
-3. **Prompt engineering.** MiniMax-M3 drafts and refines model-ready prompts
-   (including Hailuo camera `[command]` syntax) from natural direction.
-4. **Per-shot video generation.** Each shot becomes a clip via the right mode:
-   text-to-video, image-to-video (from a reference key frame), first-last-frame,
-   or subject-reference (face consistency).
-5. **Dialogue & voiceover.** Spoken lines are synthesized per character with
-   MiniMax speech (sync for short lines, async long-form for full narration),
-   with voice cloning/design for custom voices.
-6. **Score & SFX.** `music-2.6` generates an original score from a mood prompt
-   and (optionally auto-generated) lyrics; instrumental or vocal.
-7. **Timeline & render.** A multi-track timeline (video / dialogue / music / SFX)
-   is composited and rendered to a final MP4 by a bundled FFmpeg sidecar.
-8. **Quota awareness.** The header always shows remaining Token-Plan quota
-   (live, with a local-usage estimate fallback).
+  - **Local-first** — every project lives at
+    `$APPDATA/lumio/projects/<id>/project.json` (`src-tauri/src/project/store.rs`).
+    The 17 design docs (`docs/`) describe **what was specified**;
+    `src/` and `src-tauri/src/` describe **what runs**. Doc drift is
+    expected to be small and the parity is verified by the project's
+    integration tests (`render::tests` exercises the FFmpeg sidecar
+    pipeline end-to-end with `ffprobe` content checks).
+  - **Locale count** — 218 keys, 2 locales (en, ko). Adding a third
+    requires touching `src/i18n/index.ts` (`SUPPORTED_LANGUAGES` +
+    `detectInitialLanguage`) and the `language.<code>` entry in every
+    locale file. See `docs/13-i18n.md §2`.
+  - **FFmpeg** — bundled as a Tauri sidecar at
+    `src-tauri/binaries/ffmpeg-<target>` (`tauri.conf.json`
+    `bundle.externalBin`); the render pipeline uses
+    `app.shell().sidecar("ffmpeg")` — not `PATH` — so production builds
+    don't depend on a system install. See `docs/11-timeline-and-rendering.md`.
 
-## Non-goals (v1)
+## Document index
 
+- [01 — Architecture](01-architecture.md)
+- [02 — Integration Boundary](02-integration-boundary.md)
+- [03 — MiniMax API Reference](03-minimax-api-reference.md)
+- [04 — Data Model](04-data-model.md)
+- [05 — Movie Pipeline](05-movie-pipeline.md)
+- [06 — Prompt Engineering](06-prompt-engineering.md)
+- [07 — Image References & Look-Dev](07-image-references.md)
+- [08 — Video Generation](08-video-generation.md)
+- [09 — Speech & Dialogue](09-speech-and-dialogue.md)
+- [10 — Music Generation](10-music-generation.md)
+- [11 — Timeline & Rendering](11-timeline-and-rendering.md)
+- [12 — Billing & Usage](12-billing-and-usage.md)
+- [13 — Internationalization](13-i18n.md)
+- [14 — Theme and Design System](14-theme-and-design-system.md)
+- [15 — Security](15-security.md)
+- [16 — Development](16-development.md)
 - Cloud sync or multi-user collaboration — projects are local-first.
 - Live streaming / real-time generation during playback.
 - A full NLE — Lumio's timeline is purpose-built for AI-generated assets, not a

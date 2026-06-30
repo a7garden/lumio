@@ -41,7 +41,9 @@ pub struct TokenRemains {
     /// Remaining quota in `[0,1]`; `None` when unknown.
     pub remaining_fraction: Option<f64>,
     pub label: String,
-    /// `true` when the figure came from the live `/v1/token_plan/remains` API.
+    /// `true` when the figure came from the live Token/Coding Plan API
+    /// (`/v1/token_plan/remains`, falling back to
+    /// `/v1/api/openplatform/coding_plan/remains`).
     pub live: bool,
     pub window: Option<UsageWindow>,
 }
@@ -88,4 +90,6 @@ pub struct TextDelta {
     pub request_id: String,
     pub delta: String,
     pub done: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub finish_reason: Option<String>,
 }

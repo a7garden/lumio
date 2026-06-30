@@ -22,6 +22,12 @@ pub struct TextRequest {
     #[serde(default)]
     pub temperature: Option<f64>,
     #[serde(default)]
+    pub top_p: Option<f64>,
+    #[serde(default)]
+    pub presence_penalty: Option<f64>,
+    #[serde(default)]
+    pub frequency_penalty: Option<f64>,
+    #[serde(default)]
     pub stream: Option<bool>,
 }
 
@@ -42,6 +48,8 @@ struct Choice {
     delta: Option<Delta>,
     #[serde(default)]
     message: Option<Delta>,
+    #[serde(default)]
+    finish_reason: Option<String>,
 }
 #[derive(Debug, Deserialize)]
 struct Delta {
@@ -61,13 +69,22 @@ pub async fn generate(
     let url = format!("{}/v1/chat/completions", api_base());
     let stream = req.stream.unwrap_or(false);
 
-    let body = serde_json::json!({
+    let mut body = serde_json::json!({
         "model": req.model,
         "messages": req.messages,
         "max_tokens": req.max_tokens.unwrap_or(2048),
         "temperature": req.temperature.unwrap_or(1.0),
         "stream": stream,
     });
+    if let Some(v) = req.top_p {
+        body["top_p"] = serde_json::json!(v);
+    }
+    if let Some(v) = req.presence_penalty {
+        body["presence_penalty"] = serde_json::json!(v);
+    }
+    if let Some(v) = req.frequency_penalty {
+        body["frequency_penalty"] = serde_json::json!(v);
+    }
 
     let response = http
         .post(&url)
@@ -86,19 +103,18 @@ pub async fn generate(
             .and_then(|c| c.message.and_then(|m| m.content))
             .unwrap_or_default());
     }
-
-    // Streaming: parse SSE `data:` lines from the byte stream.
     let request_id = uuid::Uuid::new_v4().to_string();
-    let emit = |delta: String, done: bool| {
+    let emit = |delta: String, done: bool, finish_reason: Option<String>| {
         let _ = app.emit(
             "minimax://text-delta",
-            TextDelta { request_id: request_id.clone(), delta, done },
+            TextDelta { request_id: request_id.clone(), delta, done, finish_reason },
         );
     };
 
     use futures_util::StreamExt;
     let mut byte_stream = response.bytes_stream();
     let mut carry = String::new();
+    let mut last_finish_reason: Option<String> = None;
 
     while let Some(chunk) = byte_stream.next().await {
         let chunk = chunk?;
@@ -113,19 +129,19 @@ pub async fn generate(
             }
             let data = line["data:".len()..].trim();
             if data == "[DONE]" {
-                emit(String::new(), true);
+                emit(String::new(), true, last_finish_reason.clone());
                 return Ok(request_id);
             }
             if let Ok(parsed) = serde_json::from_str::<ChatCompletion>(data) {
-                if let Some(content) = parsed
-                    .choices
-                    .into_iter()
-                    .next()
-                    .and_then(|c| c.delta)
-                    .and_then(|d| d.content)
-                {
-                    if !content.is_empty() {
-                        emit(content, false);
+                if let Some(choice) = parsed.choices.into_iter().next() {
+                    // Capture finish_reason for the terminal event.
+                    if choice.finish_reason.is_some() {
+                        last_finish_reason = choice.finish_reason.clone();
+                    }
+                    if let Some(content) = choice.delta.and_then(|d| d.content) {
+                        if !content.is_empty() {
+                            emit(content, false, None);
+                        }
                     }
                 }
             }
@@ -133,6 +149,6 @@ pub async fn generate(
     }
 
     // Stream ended without an explicit [DONE] marker.
-    emit(String::new(), true);
+    emit(String::new(), true, last_finish_reason);
     Ok(request_id)
 }

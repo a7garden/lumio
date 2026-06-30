@@ -34,6 +34,10 @@ pub struct SpeechRequest {
     #[serde(default)]
     pub pitch: Option<i32>,
     #[serde(default)]
+    pub vol: Option<f64>,
+    #[serde(default)]
+    pub english_normalization: Option<bool>,
+    #[serde(default)]
     pub long_form: Option<bool>,
 }
 
@@ -90,9 +94,9 @@ pub async fn synth_ws(
         "voice_setting": {
             "voice_id": req.voice_id,
             "speed": req.speed.unwrap_or(1.0),
-            "vol": 1.0,
+            "vol": req.vol.unwrap_or(1.0),
             "pitch": req.pitch.unwrap_or(0),
-            "english_normalization": false
+            "english_normalization": req.english_normalization.unwrap_or(false)
         },
         "audio_setting": {
             "sample_rate": 32000,

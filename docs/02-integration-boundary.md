@@ -17,10 +17,11 @@ renderer. Putting the MiniMax API key in the webview means:
 - It must be persisted somewhere the renderer can read (localStorage, IndexedDB),
   i.e. in plaintext-ish form outside the OS secret store.
 
-**Resolution:** the key is stored in the OS keychain (`keyring` crate: macOS
-Keychain / Windows Credential Manager / Secret Service) and loaded into `AppState`
-behind a `RwLock`. Commands read it via `state.require_key()`. The webview only
-ever receives a **masked prefix** (`sk-…3f2a`) for display.
+**Resolution:** the key is stored in a local TOML file
+(`$APPDATA/lumio/secrets.toml`) and loaded into `AppState` behind a `RwLock`.
+On Unix the file is set to owner-only mode (0600); on Windows it inherits the
+user-private ACL under `%APPDATA%`. Commands read it via `state.require_key()`.
+The webview only ever receives a **masked prefix** (`sk-…3f2a`) for display.
 
 ## 2. CORS makes direct browser calls impractical
 
@@ -55,9 +56,9 @@ All commands live in `src-tauri/src/commands.rs`. The contract is mirrored in
 
 | Command (invoke name)       | Rust module     | MiniMax endpoint                              |
 | --------------------------- | --------------- | --------------------------------------------- |
-| `minimax_api_key_status`    | `state`         | — (keychain)                                  |
-| `minimax_set_api_key`       | `state`         | — (keychain)                                  |
-| `minimax_clear_api_key`     | `state`         | — (keychain)                                  |
+| `minimax_api_key_status`    | `state`         | — (secrets.toml)                              |
+| `minimax_set_api_key`       | `state`         | — (secrets.toml)                              |
+| `minimax_clear_api_key`     | `state`         | — (secrets.toml)                              |
 | `minimax_token_remains`     | `minimax::balance` | `GET /v1/token_plan/remains`               |
 | `minimax_generate_text`     | `minimax::text` | `POST /v1/chat/completions` (SSE-capable)     |
 | `minimax_generate_images`   | `minimax::image`| `POST /v1/image_generation`                   |
@@ -76,15 +77,13 @@ FFmpeg sidecar — all on the Rust side.)
 Long-running or streaming work pushes progress over Tauri events so the webview
 stays reactive without polling:
 
-| Event                     | Payload                  | Emitted by                          |
-| ------------------------- | ------------------------ | ----------------------------------- |
-| `minimax://text-delta`    | `{ requestId, delta, done }` | streaming chat completions      |
-| `minimax://video-task`    | `VideoTask`              | video polling loop (planned)        |
-| `minimax://speech-progress`| `{ taskId, progress }`  | async long TTS (planned)            |
-| `minimax://token-remains` | `TokenRemains`           | after each generation / manual poll |
-
-The webview subscribes with `@tauri-apps/api/event` `listen(...)` (see
-`src/lib/tauri.ts` `on*` helpers) and updates Zustand stores.
+| Event                       | Payload (Rust type)                                         | Emitted by                                                          |
+| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
+| `minimax://text-delta`      | `{ requestId, delta, done }` (`TextDelta`)                  | `minimax::text::generate` (when `stream: true`)                      |
+| `minimax://video-task`      | `{ taskId, projectId, status, assetId?, errorMessage? }` (`VideoTaskEvent` in `project::orchestrator`) | `minimax_track_video_task` → background poller; success/failure + every API status flip |
+| `minimax://speech-progress` | `{ taskId, projectId, status }` (`SpeechProgressEvent`)       | `speech_long::poll_until_done` (long-form TTS); also `spawn_speech_progress` for fire-and-forget callers |
+| `minimax://usage-recorded`  | `UsageEntry`                                                | `ledger::record` — fired after every successful MiniMax generation; updates the header badge local-estimate and the Settings ledger table |
+| `minimax://token-remains`   | `TokenRemains`                                              | `commands::emit_remains` after each generation, plus the module-load `minimax_token_remains` query |
 
 ## Error propagation
 

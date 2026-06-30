@@ -74,6 +74,12 @@ export interface TextGenerateRequest {
   messages: ChatMessage[];
   maxTokens?: number;
   temperature?: number;
+  /** Nucleus sampling (0–1). */
+  topP?: number;
+  /** Penalize repeated topics (−2.0 to 2.0). */
+  presencePenalty?: number;
+  /** Penalize repeated tokens (−2.0 to 2.0). */
+  frequencyPenalty?: number;
   /** When true, stream deltas over the `minimax://text-delta` event. */
   stream?: boolean;
 }
@@ -86,6 +92,8 @@ export interface TextDelta {
   requestId: string;
   delta: string;
   done: boolean;
+  /** MiniMax finish reason; "length" signals token-limit truncation. */
+  finishReason?: string;
 }
 
 export async function onTextDelta(cb: (d: TextDelta) => void): Promise<UnlistenFn> {
@@ -126,34 +134,50 @@ export interface VideoGenerateRequest {
   prompt: string;
   duration?: 6 | 10;
   resolution?: "720P" | "768P" | "1080P";
-  /** i2v first frame. */
+  /** i2v / fl2v first frame (LOCAL asset id; uploaded + resolved to a URL
+   *  server-side by the video command). */
   firstFrameAssetId?: string;
-  /** fl2v last frame. */
+  /** fl2v last frame (local asset id). */
   lastFrameAssetId?: string;
-  /** s2v subject reference. */
+  /** s2v subject reference face (local asset id). */
   subjectReferenceAssetId?: string;
   promptOptimizer?: boolean;
+  /** Enable fast pretreatment (Hailuo only). Trades quality for speed. */
+  fastPretreatment?: boolean;
 }
 
 export interface VideoTask {
   taskId: string;
+  /** Set when emitted from the orchestrator; absent on the
+   *  single-shot `minimax_video_task` query reply. */
+  projectId?: string;
   status: "Preparing" | "Queueing" | "Processing" | "Success" | "Fail";
   assetId?: string;
   errorMessage?: string;
 }
 
-export async function generateVideo(req: VideoGenerateRequest): Promise<string> {
-  return invoke("minimax_generate_video", { req });
+export async function generateVideo(
+  projectId: string,
+  req: VideoGenerateRequest,
+): Promise<string> {
+  return invoke("minimax_generate_video", { projectId, req });
 }
 
 export async function getVideoTask(taskId: string): Promise<VideoTask> {
   return invoke("minimax_video_task", { taskId });
 }
+export async function trackVideoTask(
+  projectId: string,
+  taskId: string,
+  prompt: string,
+  model: string,
+): Promise<void> {
+  return invoke("minimax_track_video_task", { projectId, taskId, prompt, model });
+}
 
 export async function onVideoTaskChanged(cb: (t: VideoTask) => void): Promise<UnlistenFn> {
   return listen<VideoTask>("minimax://video-task", (e) => cb(e.payload));
 }
-
 // --- Speech (dialogue) -------------------------------------------------------
 
 export interface SpeechRequest {
@@ -162,6 +186,10 @@ export interface SpeechRequest {
   model?: string;
   speed?: number;
   pitch?: number;
+  /** Volume multiplier (0–2, default 1). */
+  vol?: number;
+  /** Normalize English text (abbreviations, numbers). */
+  englishNormalization?: boolean;
   /** Use the async (long-form, ≤1M chars) pipeline instead of the WS stream. */
   longForm?: boolean;
 }
@@ -182,6 +210,8 @@ export async function onSpeechProgress(
 
 export interface MusicRequest {
   prompt: string;
+  /** Model to use (default "music-2.6"). */
+  model?: string;
   lyrics?: string;
   instrumental?: boolean;
 }

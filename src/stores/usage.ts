@@ -5,25 +5,30 @@ import {
   onTokenRemainsChanged,
   type TokenRemains,
 } from "@/lib/tauri";
+import { onUsageRecorded, type BudgetCurrency, type UsageEntry } from "@/lib/project";
 
 /**
  * Token-usage store backing the header badge.
  *
  * The badge always reflects the freshest figure we have:
  *   - `live === true`  → straight from Token Plan `/v1/token_plan/remains`
- *   - `live === false` → locally estimated from cumulative response `usage`
+ *   - `live === false && ledgerSpentUsd > 0` → estimated from local ledger
+ *   - `live === false && ledgerSpentUsd === 0` → "estimating" sentinel
  *
- * The Rust backend pushes updates via the `minimax://token-remains` event
- * whenever a generation finishes or the balance is polled; we also expose an
- * explicit refresh for the manual "refresh balance" button.
+ * The Rust backend pushes updates via `minimax://usage-recorded` after every
+ * successful generation; we also expose an explicit refresh for the manual
+ * "refresh balance" button.
  */
 
 interface UsageState {
   hasApiKey: boolean;
   remains: TokenRemains | null;
-  /** Registered event unlistener; kept so HMR/strict-mode double-mount can clean up. */
+  ledgerSpentUsd: number;
+  ledgerCurrency: BudgetCurrency;
   refresh: () => Promise<void>;
   markNoKey: () => void;
+  addLedgerEntry: (entry: UsageEntry) => void;
+  resetLedger: () => void;
 }
 
 const initial: TokenRemains = { remainingFraction: null, label: "", live: false };
@@ -31,6 +36,8 @@ const initial: TokenRemains = { remainingFraction: null, label: "", live: false 
 export const useUsage = create<UsageState>((set) => ({
   hasApiKey: false,
   remains: initial,
+  ledgerSpentUsd: 0,
+  ledgerCurrency: "USD",
 
   async refresh() {
     try {
@@ -43,16 +50,28 @@ export const useUsage = create<UsageState>((set) => ({
       const remains = await getTokenRemains();
       set({ remains });
     } catch {
-      // Network/keychain errors leave the last known value intact.
+      // Network/config errors leave the last known value intact.
     }
   },
 
   markNoKey() {
     set({ hasApiKey: false, remains: initial });
   },
+
+  addLedgerEntry(entry) {
+    if (entry.currency !== "USD") return; // single-currency aggregation for the badge
+    set((s) => ({ ledgerSpentUsd: s.ledgerSpentUsd + entry.costUsd }));
+  },
+
+  resetLedger() {
+    set({ ledgerSpentUsd: 0, ledgerCurrency: "USD" });
+  },
 }));
 
 // Subscribe to live pushes once, at module load.
 onTokenRemainsChanged((remains) => useUsage.setState({ remains })).catch(() => {
+  /* event bus unavailable before the Tauri backend is ready — ignore */
+});
+onUsageRecorded((entry) => useUsage.getState().addLedgerEntry(entry)).catch(() => {
   /* event bus unavailable before the Tauri backend is ready — ignore */
 });

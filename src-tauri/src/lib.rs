@@ -11,9 +11,13 @@
 
 mod commands;
 mod minimax;
+mod project;
+mod render;
 mod state;
+mod timeline;
 
 use state::AppState;
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,14 +28,19 @@ pub fn run() {
         )
         .init();
 
-    let state = AppState::new();
-
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        .manage(state)
+        .setup(|app| {
+            // API key lives in a TOML file under the app data root (state.rs).
+            // Resolved here — app_data_dir needs an AppHandle, unavailable
+            // before setup.
+            let base = app.path().app_data_dir()?;
+            app.manage(AppState::new(base.join("lumio").join("secrets.toml")));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::minimax_api_key_status,
             commands::minimax_set_api_key,
@@ -40,11 +49,38 @@ pub fn run() {
             commands::minimax_generate_text,
             commands::minimax_generate_images,
             commands::minimax_generate_video,
+            commands::minimax_track_video_task,
             commands::minimax_video_task,
             commands::minimax_file_url,
             commands::minimax_generate_speech,
             commands::minimax_generate_music,
             commands::minimax_generate_lyrics,
+            commands::project_create,
+            commands::project_list,
+            commands::project_open,
+            commands::project_save,
+            commands::project_delete,
+            commands::project_assets_dir,
+            commands::asset_save_image,
+            commands::asset_save_from_url,
+            commands::asset_save_local,
+            commands::render_run,
+            commands::files_upload,
+            commands::files_retrieve_url,
+            commands::asset_resolve_url,
+            commands::video_extract_last_frame,
+            commands::voice_clone,
+            commands::voice_design,
+            commands::speech_synthesize_async,
+            commands::music_cover,
+            commands::ledger_get,
+            commands::presets_get,
+            commands::presets_set,
+             commands::minimax_active_host,
+            commands::commit_savepoint,
+            commands::savepoint_log,
+            commands::restore_savepoint,
+            commands::render_job_record,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lumio");

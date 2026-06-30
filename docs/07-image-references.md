@@ -229,54 +229,42 @@ flowchart LR
   G -->|drives prompt| K
 ```
 
-## 6. Asset persistence
+## 6. Asset persistence (shipped)
 
-`image-01` returns base64 in the response envelope; the backend's job is
-to make it a first-class local asset. Today, only part of that pipeline
-is built — the rest is designed here and tracked as planned.
+`image-01` returns base64 in the response envelope; `project::save_image`
+turns each string into a first-class local file under
+`$APPDATA/lumio/<projectId>/assets/img/<assetId>.<ext>` and returns a
+fully-formed `Asset` so the frontend can link its id into a
+`Character.subjectRefAssetId` / `Reference.assetIds` /
+`Shot.keyFrameAssetId` row. The full pipeline:
 
-What `minimax::image::generate` does today (`src-tauri/src/minimax/image.rs`):
-
-1. POSTs to `/v1/image_generation` with `response_format: "base64"` and the
-   `subject_reference` array serialised as `[{type:"character", image_file:<url>}]`.
-2. Parses `{ data: { image_base64: ["...","..."] }, base_resp: {...} }` and
+1. **Generate** — `minimax_generate_images` (`commands.rs`) →
+   `minimax::image::generate` POSTs to `/v1/image_generation` with
+   `response_format: "base64"` and the optional `subject_reference`
+   array serialised as `[{type:"character", image_file:<url>}]`.
+2. **Parse + mint.** Rust parses
+   `{ data: { image_base64: ["...","..."] }, base_resp: {...} }`,
    validates `base_resp.status_code === 0` via
-   `BaseResp::ok_or_error` (`types.rs:15-26`).
-3. For each base64 string, mints a new UUID `assetId` and returns a
-   `GeneratedImage` whose `preview` is the in-memory
-   `data:image/jpeg;base64,…` URL — i.e. **no file is written to disk by
-   the backend yet**. The frontend's `generateImages()` wrapper
-   (`src/lib/tauri.ts:115`) is the entry point; the
-   `minimax_generate_images` command is registered in
-   `src-tauri/src/commands.rs:72` and exported in `lib.rs:41`.
-4. **Hardcodes `width: 0, height: 0`** with an explicit comment
-   (`image.rs:71-72`): "Dimensions are not reported by the API; the
-   orchestration layer derives them from the decoded image (see
-   docs/07-image-references.md)."
+   `BaseResp::ok_or_error`, and returns a `GeneratedImage` per image
+   with a fresh UUID `assetId` and `preview: "data:image/jpeg;base64,…"`.
+3. **Persist.** The frontend calls `asset_save_image { projectId, dataUrl, source }`
+   → `project::save_image` (`src-tauri/src/project/asset.rs:21-50`):
+   decodes the data URL, derives the extension from MIME, writes
+   `<assets/img/<assetId>.<ext>>` atomically (write to `.tmp` then rename),
+   and returns an `Asset` row populated with the path, MIME, `source`
+   (endpoint, model, prompt), and creation timestamp.
+4. **Wire.** The frontend writes the returned `assetId` into the
+   relevant entity (Character, Reference, Shot.keyFrameAssetId /
+   lastFrameAssetId) and persists via `project_save`. The timeline
+   never sees base64.
 
-What is planned (and what this section is the design contract for):
+### Dimensions
 
-- **Decode + measure.** The orchestration layer will base64-decode each
-  string, read the JPEG/PNG header to derive `width`/`height`, and fill
-  those fields on the returned `GeneratedImage` before the
-  `GeneratedImage` crosses into the webview. The webview contract
-  (`tauri.ts:106-113`) already types both as non-optional numbers, so
-  zero is a stand-in until measurement is wired.
-- **Persist to disk.** Bytes will be written to
-  `$APPDATA/lumio/<projectId>/assets/img/<assetId>.{png,jpg}` and the
-  `preview` field replaced with a `convertFileSrc`-style local URL
-  ([02 — Integration Boundary](02-integration-boundary.md#asset-resolution)).
-  Until then, the only copy of the image lives in the webview's memory
-  as a base64 data URL.
-- **Asset row.** Each persisted file gets an `Asset` row
-  ([04 — Data Model](04-data-model.md#assets)) with
-  `source.endpoint = "/v1/image_generation"`, `source.model = "image-01"`,
-  and `source.prompt` set to the request's prompt. The webview then
-  stores the `assetId` on the appropriate entity — `Character.subjectRefAssetId`,
-  a `Reference.assetIds[]`, or `Shot.keyFrameAssetId` / `Shot.lastFrameAssetId`.
-  The timeline never sees base64.
-
-### Iteration & regeneration
+`minimax::image::generate` returns `width: 0, height: 0` because the
+upstream API doesn't include them in the envelope. The frontend renders
+previews from the base64 directly, so the zero values don't block UX;
+`Asset.width` / `Asset.height` left at zero is a known gap that the
+orchestration layer will close by decoding the JPEG/PNG header.
 
 The data model is explicit
 ([04 — Data Model](04-data-model.md#invariants)): *An `Asset` is immutable
