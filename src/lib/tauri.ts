@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { Asset } from "@/lib/project";
 
 /**
  * Frontend ↔ Rust command + event contract.
@@ -43,12 +44,41 @@ export async function clearApiKey(): Promise<void> {
 export interface TokenRemains {
   /** Remaining quota as a fraction in [0,1]; null when unknown. */
   remainingFraction: number | null;
-  /** Human-readable label, e.g. "76% left" or "Est. 1.2M tokens". */
+  /** Short badge label, e.g. "76% left" or "Quota API: auth failed". */
   label: string;
+  /** Primary lane label with name and counts, e.g. "Text Generation · 7650 / 10000 left". */
+  primaryLabel: string;
+  /** Plan name from the API (e.g. "Plus", "Max") or null. */
+  planName: string | null;
   /** Whether the figure came from the live API (true) or local estimate (false). */
   live: boolean;
   /** 5-hour rolling window coverage, when available. */
   window?: { start: string; end: string };
+  /** All service lanes from the multi-service API response. */
+  services: ServiceUsage[];
+  /** Set when the live fetch failed; surfaces the reason on the badge. */
+  error?: string;
+}
+
+export interface ServiceUsage {
+  /** Display name for this service (e.g. "Text Generation", "Video"). */
+  label: string;
+  /** Window type: "5 hours", "Today", "Weekly". */
+  windowType: string;
+  /** Formatted time range string. */
+  timeRange: string;
+  /** Tokens/requests used in this window. */
+  usage: number;
+  /** Total limit for this window. */
+  limit: number;
+  /** Percent used, in [0, 100]. */
+  percent: number;
+  /** When this window resets. */
+  resetsAt?: { start: string; end: string };
+  /** Human-readable reset description. */
+  resetDescription: string;
+  /** True when this lane is unlimited. */
+  isUnlimited: boolean;
 }
 
 export async function getTokenRemains(): Promise<TokenRemains> {
@@ -171,10 +201,55 @@ export async function trackVideoTask(
   taskId: string,
   prompt: string,
   model: string,
-): Promise<void> {
-  return invoke("minimax_track_video_task", { projectId, taskId, prompt, model });
+  shotId?: string,
+  actId?: string,
+  sceneId?: string,
+): Promise<string> {
+  return invoke<string>("minimax_track_video_task", {
+    projectId,
+    taskId,
+    prompt,
+    model,
+    shotId,
+    actId,
+    sceneId,
+  });
 }
 
+// --- Generic catalog drivers (webview-driven jobs, docs/18) ---------------
+//
+// These let the webview register / progress / complete a job directly,
+// used for kinds whose work is not polled by the backend (e.g. a
+// streaming screenplay expansion whose upstream is a frontend SSE
+// listener). The backend still owns the catalog state and the on-disk
+// log.
+
+/** Register a new job. The catalog fills in `startedAt`; the returned
+ *  object is the canonical record. */
+export async function jobsRegister(job: Job): Promise<Job> {
+  return invoke<Job>("jobs_register", { job });
+}
+
+export async function jobsProgress(id: string, progress: number): Promise<Job | null> {
+  return invoke<Job | null>("jobs_progress", { id, progress });
+}
+
+export async function jobsComplete(id: string, result?: JobResult): Promise<Job | null> {
+  return invoke<Job | null>("jobs_complete", { id, result: result ?? null });
+}
+
+export async function jobsFail(id: string, message: string): Promise<Job | null> {
+  return invoke<Job | null>("jobs_fail", { id, message });
+}
+
+/** Write a single partial file atomically (doc 19 pipeline). */
+export async function writePartial(
+  projectId: string,
+  name: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  return invoke<void>("write_partial", { projectId, name, bytes: Array.from(bytes) });
+}
 export async function onVideoTaskChanged(cb: (t: VideoTask) => void): Promise<UnlistenFn> {
   return listen<VideoTask>("minimax://video-task", (e) => cb(e.payload));
 }
@@ -222,8 +297,39 @@ export async function generateMusic(req: MusicRequest): Promise<string> {
   return invoke("minimax_generate_music", { req });
 }
 
-export async function generateLyrics(theme: string): Promise<string> {
-  return invoke("minimax_generate_lyrics", { theme });
+/**
+ * Generate lyrics. Pass `seed` to refine existing lyrics instead of
+ * drafting from scratch. Backend command:
+ * `minimax_generate_lyrics(theme, seed?)` in
+ * `src-tauri/src/commands.rs`. Upstream body switches to
+ * `mode: "editing"` when `seed` is non-empty (docs/19 §3.2).
+ */
+export async function generateLyrics(
+  theme: string,
+  seed?: string,
+): Promise<string> {
+  return invoke<string>("minimax_generate_lyrics", {
+    theme,
+    seed: seed ?? null,
+  });
+}
+
+/**
+ * Generate visual cover art for a music asset (docs/19 §7).
+ * Returns a new `image` Asset with `source.coverForMusicAssetId` set.
+ */
+export async function musicVisualCover(
+  projectId: string,
+  musicAssetId: string,
+  prompt: string,
+  aspectRatio?: string,
+): Promise<Asset> {
+  return invoke<Asset>("music_visual_cover", {
+    projectId,
+    musicAssetId,
+    prompt,
+    aspectRatio: aspectRatio ?? null,
+  });
 }
 
 // --- Asset resolution -------------------------------------------------------
@@ -235,4 +341,94 @@ export async function generateLyrics(theme: string): Promise<string> {
  */
 export async function getFileUrl(fileId: string): Promise<string> {
   return invoke("minimax_file_url", { fileId });
+}
+
+// --- Background-jobs catalog (docs/18) -------------------------------------
+//
+// The backend tracks every long-running generation in an in-memory catalog
+// (src-tauri/src/jobs/), persisted to $APPDATA/lumio/jobs.json. The
+// webview subscribes to `minimax://job` once at boot and mirrors the
+// payload in a Zustand store (src/stores/jobs.ts). The shape mirrors the
+// Rust `Job` struct in `src-tauri/src/jobs/model.rs`.
+
+export type JobKind =
+  | "video"
+  | "image"
+  | "speech"
+  | "music"
+  | "lyrics"
+  | "screenplay"
+  | "render";
+
+export type JobStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export interface JobRefs {
+  projectId?: string;
+  shotId?: string;
+  actId?: string;
+  sceneId?: string;
+  requestId?: string;
+  taskId?: string;
+  extra?: Record<string, string>;
+}
+
+export interface JobResult {
+  assetId?: string;
+  outputPath?: string;
+  assetKind?: string;
+}
+
+export interface Job {
+  id: string;
+  kind: JobKind;
+  /** i18n key, e.g. "jobs.kind.video" */
+  titleKey: string;
+ /** Interpolation args, e.g. { label: "1.2 WIDE" } */
+  titleArgs?: Record<string, string>;
+  status: JobStatus;
+ /** 0..1 when known. */
+  progress: number | null;
+  startedAt: string;
+  finishedAt: string | null;
+  errorMessage?: string;
+  refs: JobRefs;
+  result: JobResult;
+  dismissed?: boolean;
+}
+
+/** All jobs, newest first. */
+export async function jobsList(): Promise<Job[]> {
+  return invoke<Job[]>("jobs_list");
+}
+
+/** Subset of `jobsList` where status is `queued` or `running`. */
+export async function jobsActive(): Promise<Job[]> {
+  return invoke<Job[]>("jobs_active");
+}
+
+/** Signal cancel on a job. The worker observes at its next safe boundary. */
+export async function jobsCancel(id: string): Promise<Job | null> {
+  return invoke<Job | null>("jobs_cancel", { id });
+}
+
+/** Hide a terminal job from the bell badge. Preserved in **History**. */
+export async function jobsDismiss(id: string): Promise<Job | null> {
+  return invoke<Job | null>("jobs_dismiss", { id });
+}
+
+/** Trim terminal jobs older than 7 days. Returns the number removed. */
+export async function jobsClearHistory(): Promise<number> {
+  return invoke<number>("jobs_clear_history");
+}
+
+/** Subscribe to push updates. Returns an unlisten function. */
+export async function onJobChanged(
+  cb: (job: Job) => void,
+): Promise<UnlistenFn> {
+  return listen<Job>("minimax://job", (e) => cb(e.payload));
 }

@@ -156,6 +156,7 @@ pub async fn run_cover(
                 file_id: Some(pre.cover_feature_id.clone()),
                 prompt: Some(prompt.to_string()),
                 task_id: None,
+                cover_for_music_asset_id: None,
             },
         )
         .await

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NoProject } from "@/components/no-project";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useProjects } from "@/stores/projects";
+import { useJobs } from "@/stores/jobs";
 import {
   renderJobRecord,
   renderRun,
@@ -45,7 +46,6 @@ const DEFAULT_OPTIONS: RenderOptions = {
   twoPass: false,
 };
 
-/** Render workspace: composite the timeline into a final MP4 (docs/05 §8). */
 export function RenderPage() {
   const current = useProjects((s) => s.current);
   const { t } = useTranslation();
@@ -55,6 +55,25 @@ export function RenderPage() {
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<RenderOptions>(DEFAULT_OPTIONS);
   const [bitrate, setBitrate] = useState("8000");
+
+  // Reflect any in-flight render job from the catalog into the local
+  // `busy` flag. If a render was started in another route (or survived
+  // a remount via the persisted jobs.json), the page reattaches.
+  const renderJob = useJobs((s) => {
+    for (const id of s.order) {
+      const j = s.byId[id];
+      if (j && j.kind === "render" && j.refs.projectId === current?.id) {
+        if (j.status === "queued" || j.status === "running") return j;
+      }
+    }
+    return null;
+  });
+  useEffect(() => {
+    setBusy(!!renderJob);
+    if (renderJob && renderJob.status === "succeeded" && renderJob.result.outputPath) {
+      setResult({ outputPath: renderJob.result.outputPath, log: "" });
+    }
+  }, [renderJob]);
 
   if (!current) return <NoProject titleKey="render.noProjectTitle" descriptionKey="render.noProjectDescription" />;
 

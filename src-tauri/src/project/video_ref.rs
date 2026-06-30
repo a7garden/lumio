@@ -55,6 +55,7 @@ pub async fn persist_and_upload(
         prompt: None,
         file_id: None,
         task_id: None,
+        cover_for_music_asset_id: None,
     };
     let asset = save_image(app, project_id, data_url, asset_source)
         .map_err(|e| ProjectError::Other(format!("save_image: {e}")))?;

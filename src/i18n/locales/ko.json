@@ -65,7 +65,9 @@
       "estimating": "사용량 추정 중…",
       "noKey": "API 키 없음",
       "tokenPlan": "토큰 플랜",
-      "windowLabel": "5시간 윈도우: {{start}}–{{end}}",
+      "windowLabel": "윈도우: {{start}}–{{end}}",
+      "ledgerSpent": "로컬 원장 합계: ${{amount}}",
+      "quotaApiError": "쿼터 API: {{error}}",
       "refresh": "잔액 새로고침",
       "openSettings": "설정 열기"
     }
@@ -190,6 +192,19 @@
       "emptyHint": "아직 프로젝트가 없습니다 — 새로 만들어 시작하세요.",
       "new": "새 프로젝트",
       "manage": "모든 프로젝트 관리"
+    }
+  },
+  "expand": {
+    "stage": {
+      "outline": "개요",
+      "characters": "캐릭터",
+      "acts": "씬과 샷",
+      "music": "음악 브리프"
+    },
+    "cancel": "취소",
+    "length": {
+      "short": "단편",
+      "feature": "장편"
     }
   },
   "screenplay": {
@@ -476,20 +491,68 @@
     "instrumental": "연주곡 (보컬 없음)",
     "lyrics": {
       "draft": "가사 초안 작성",
+      "refine": "다듬기",
       "title": "가사",
       "use": "이 가사로 트랙 생성"
     },
     "noProjectTitle": "프로젝트를 여세요",
     "noProjectDescription": "스코어를 생성하려면 프로젝트를 만들거나 여세요.",
+    "compose": {
+      "scenePicker": "장면 선택",
+      "sceneWhole": "전체 (테마 / 엔딩 크레딧)",
+      "moodChips": "분위기",
+      "genreChips": "장르 / 악기",
+      "tempo": "템포 (BPM)",
+      "promptHelp": "칩과 장면에서 자동 채움 — 자유롭게 수정하세요."
+    },
     "cover": {
-      "title": "커버 아트",
-      "description": "음악 트랙의 커버 아트를 생성합니다.",
-      "generate": "커버 생성",
-      "prompt": "커버 설명",
-      "promptPlaceholder": "커버 아트워크 스타일을 설명하세요…",
-      "reference": "기존 음악 트랙",
-      "referencePlaceholder": "커버 아트에 사용할 트랙을 선택",
+      "title": "트랙 리스타일",
+      "description": "선율과 구조는 유지하고 분위기나 악기를 바꿉니다.",
+      "generate": "리스타일 생성",
+      "prompt": "새 스타일",
+      "promptPlaceholder": "성찰적인 리프라이즈 — 느리게, 솔로 피아노…",
+      "reference": "기준 트랙",
+      "referencePlaceholder": "리스타일할 트랙 선택",
       "noTrack": "선택된 음악 트랙이 없습니다."
+    },
+    "tracks": {
+      "title": "트랙 라이브러리",
+      "empty": "위에서 첫 스코어를 생성하세요. 트랙이 여기에 나타납니다.",
+      "noLyrics": "연주곡"
+    },
+    "chip": {
+      "mood": {
+        "tense": "긴장감",
+        "melancholy": "우수",
+        "uplifting": "고양",
+        "mysterious": "신비로움",
+        "romantic": "로맨틱",
+        "epic": "에픽",
+        "playful": "장난스러움",
+        "dreamy": "몽환적",
+        "dark": "어두움",
+        "hopeful": "희망찬",
+        "ominous": "불길한",
+        "serene": "고요한"
+      },
+      "genre": {
+        "orchestral": "오케스트라",
+        "piano": "피아노",
+        "synthwave": "신스웨이브",
+        "lofi": "로파이",
+        "rock": "록",
+        "jazz": "재즈",
+        "electronic": "일렉트로닉",
+        "ambient": "앰비언트",
+        "acoustic": "어쿠스틱",
+        "cinematic": "시네마틱",
+        "choral": "합창",
+        "world": "월드"
+      }
+    },
+    "visualCover": {
+      "generate": "커버 생성",
+      "stylePlaceholder": "앨범 커버 아트워크 스타일…"
     }
   },
   "timeline": {
@@ -558,6 +621,47 @@
     "restoring": "복원 중…",
     "restoreFailed": "복원 실패: {{error}}",
     "currentBadge": "현재"
+  },
+  "jobs": {
+    "kind": {
+      "video": "샷 생성",
+      "image": "레퍼런스 이미지 생성",
+      "speech": "음성 합성",
+      "music": "음악 생성",
+      "lyrics": "가사 초안",
+      "text": "텍스트 생성",
+      "screenplay": "각본 확장",
+      "render": "영상 렌더"
+    },
+    "status": {
+      "queued": "대기 중",
+      "running": "진행 중",
+      "succeeded": "완료",
+      "failed": "실패",
+      "cancelled": "취소됨"
+    },
+    "action": {
+      "cancel": "취소",
+      "retry": "재시도",
+      "view": "보기",
+      "dismiss": "숨기기",
+      "clearHistory": "기록 비우기"
+    },
+    "empty": {
+      "active": "진행 중인 작업이 없습니다.",
+      "history": "기록이 없습니다."
+    },
+    "toast": {
+      "recovered": "재시작 후 작업 {{count}}개 복구됨",
+      "failedTitle": "작업 실패"
+    }
+  },
+  "notification": {
+    "title": "활동",
+    "tabs": {
+      "active": "진행 중",
+      "history": "기록"
+    }
   },
   "common": {
     "cancel": "취소",

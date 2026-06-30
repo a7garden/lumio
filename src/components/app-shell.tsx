@@ -18,9 +18,11 @@ import { TokenBadge } from "@/components/header/token-badge";
 import { ThemeToggle } from "@/components/header/theme-toggle";
 import { LanguageSwitcher } from "@/components/header/language-switcher";
 import { ProjectSwitcher } from "@/components/header/project-switcher";
+import { NotificationBell } from "@/components/notification/notification-center";
+import { JobToast } from "@/components/notification/job-toast";
+import { useJobs } from "@/stores/jobs";
 import { useProjects } from "@/stores/projects";
 import { cn } from "@/lib/utils";
-
 /**
  * Pipeline phases. These only make sense in the context of an open project, so
  * when none is selected they render as inert, muted placeholders (discovery
@@ -53,11 +55,13 @@ export function AppShell() {
   const bootstrap = useProjects((s) => s.bootstrap);
   const hasProject = useProjects((s) => s.current !== null);
   const booting = useProjects((s) => s.booting);
+  const hydrateJobs = useJobs((s) => s.hydrate);
 
   // Load the project list and restore the last-opened project on app start.
   useEffect(() => {
     void bootstrap();
-  }, [bootstrap]);
+    void hydrateJobs();
+  }, [bootstrap, hydrateJobs]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
@@ -114,6 +118,7 @@ export function AppShell() {
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
           <ProjectSwitcher />
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <LanguageSwitcher />
             <ThemeToggle />
             <TokenBadge />
@@ -129,6 +134,7 @@ export function AppShell() {
           )}
         </main>
       </div>
+      <JobToast />
     </div>
   );
 }

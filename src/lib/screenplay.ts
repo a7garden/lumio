@@ -14,6 +14,12 @@ import type {
   ShotMode,
   Resolution,
   TimeOfDay,
+  Outline,
+  CharacterRoster,
+  ActSkeleton,
+  MusicBrief,
+  MusicCue,
+  ActMusicCue,
 } from "@/lib/project";
 
 /**
@@ -262,6 +268,335 @@ export async function expandScreenplay(
   };
 }
 
+// --- Pipeline stages (doc 19) ----------------------------------------------
+
+/** Parameters shared by every pipeline stage that calls M3. */
+export interface ExpandStageParams {
+  projectId: string;
+  locale: Locale;
+}
+
+// ─── Stage 0: Outline ──────────────────────────────────────────────────────
+
+export interface ExpandOutlineParams extends ExpandStageParams {
+  scenario: string;
+  aspectRatio: AspectRatio;
+  mood: string;
+  /** "short" or "feature"; controls act count and shot targets downstream. */
+  length: "short" | "feature";
+  /** Existing character names from lookdev, if any (helps M3 reuse IDs). */
+  existingCharacterNames?: string[];
+  onDelta?: (delta: string, accumulated: string) => void;
+}
+
+const OUTLINE_SYSTEM_PROMPT = `You are the screenplay outline editor for Lumio, a generative film studio.
+
+OUTPUT FORMAT (non-negotiable):
+- Reply with a single JSON object. No prose, no fences, no commentary.
+- Schema:
+    {
+      "premise": string,                     // 2–3 sentence logline
+      "characters": [
+        { "id": "char-<n>", "name": string, "role": string }
+      ],
+      "acts": [
+        {
+          "id": "act-<n>", "title": string, "summary": string,
+          "scenes": [
+            {
+              "id": "scene-<n>",
+              "heading": string,
+              "location": string,
+              "timeOfDay": "day" | "night" | "dawn" | "dusk",
+              "mood": string
+            }
+          ]
+        }
+      ]
+    }
+
+RULES:
+- Reply in locale "<LOCALE>". Natural-language fields in that locale; JSON keys stay English.
+- Do NOT write shots, dialogue, or character appearance — only the skeleton.
+- 2–4 acts for "short"; 3–5 acts for "feature".
+- Each act needs 2–5 scenes.
+- The character roster should cover every speaking role (3–8 characters).
+- IDs are stable: "char-1", "char-2", "act-1", "scene-1", etc.`;
+
+function buildOutlineUserPrompt(p: ExpandOutlineParams): string {
+  const lines = [
+    `scenario: ${p.scenario}`,
+    `locale: ${p.locale}`,
+    `length: ${p.length}`,
+    `aspectRatio: ${p.aspectRatio}`,
+    p.mood ? `mood: ${p.mood}` : "mood: (choose to fit the scenario)",
+  ];
+  if (p.existingCharacterNames?.length) {
+    lines.push(`existingCharacters: ${p.existingCharacterNames.join(", ")}`);
+  }
+  return lines.join("\n");
+}
+
+/** Normalize a parsed M3 outline object into a valid `Outline`. */
+export function normalizeOutline(obj: Record<string, unknown>, length: "short" | "feature"): Outline {
+  const premise = asString(obj.premise);
+  const characters: CharacterRoster[] = asArray(obj.characters).map((c, i) => ({
+    id: asString((c as Record<string, unknown>)?.id) || `char-${i + 1}`,
+    name: asString((c as Record<string, unknown>)?.name) || `Character ${i + 1}`,
+    role: asString((c as Record<string, unknown>)?.role),
+  }));
+  const acts: ActSkeleton[] = asArray(obj.acts).map((a, i) => {
+    const ao = a as Record<string, unknown>;
+    return {
+      id: asString(ao.id) || `act-${i + 1}`,
+      title: asString(ao.title) || `Act ${i + 1}`,
+      summary: asString(ao.summary),
+      scenes: asArray(ao.scenes).map((s, j) => {
+        const so = s as Record<string, unknown>;
+        return {
+          id: asString(so.id) || `scene-${i + 1}-${j + 1}`,
+          heading: asString(so.heading),
+          location: asString(so.location),
+          timeOfDay: (asString(so.timeOfDay) as TimeOfDay) || "day",
+          mood: asString(so.mood),
+        };
+      }),
+    };
+  });
+  return { premise, characters, acts, length };
+}
+
+/** Stage 0: scenario → outline (premise + character roster + act skeletons). Streaming. */
+export async function expandOutline(
+  params: ExpandOutlineParams,
+): Promise<Outline> {
+  const messages: ChatMessage[] = [
+    { role: "system", content: OUTLINE_SYSTEM_PROMPT.replace("<LOCALE>", params.locale) },
+    { role: "user", content: buildOutlineUserPrompt(params) },
+  ];
+  const presets = await loadProjectPresets(params.projectId);
+  const { buffer } = await streamAccumulate({
+    model: presets?.text?.model ?? "MiniMax-M3",
+    messages,
+    temperature: presets?.text?.temperature ?? 0.7,
+    maxTokens: presets?.text?.maxTokens ?? 4096,
+    onDelta: params.onDelta,
+  });
+  const obj = parseRawObject(buffer);
+  return normalizeOutline(obj, params.length);
+}
+
+// ─── Stage 1: Character card ───────────────────────────────────────────────
+
+export interface ExpandCharacterParams extends ExpandStageParams {
+  premise: string;
+  character: CharacterRoster;
+  mood: string;
+}
+
+const CHARACTER_SYSTEM_PROMPT = `You are the character designer for Lumio, a generative film studio.
+
+OUTPUT FORMAT (non-negotiable):
+- Reply with a single JSON object. No prose, no fences, no commentary.
+- Schema:
+    {
+      "appearance": string,    // physical description for face generation
+      "wardrobe": string,      // costume / clothing
+      "personality": string   // 1–2 sentences
+    }
+
+RULES:
+- Reply in locale "<LOCALE>".
+- appearance should be a concise visual description suitable for an image generation model
+  (describe face, age, ethnicity, hair, expression — no costume, no background).`;
+
+/** Stage 1: roster entry → character card (appearance, wardrobe, voice, image prompt). Non-streaming. */
+export async function expandCharacter(
+  params: ExpandCharacterParams,
+): Promise<ExtractedCharacter> {
+  const messages: ChatMessage[] = [
+    { role: "system", content: CHARACTER_SYSTEM_PROMPT.replace("<LOCALE>", params.locale) },
+    { role: "user", content: [
+        `premise: ${params.premise}`,
+        `character: ${params.character.name} (${params.character.role})`,
+        `mood: ${params.mood}`,
+      ].join("\n") },
+  ];
+  const presets = await loadProjectPresets(params.projectId);
+  const raw = await generateText({
+    model: presets?.text?.model ?? "MiniMax-M3",
+    messages,
+    temperature: presets?.text?.temperature ?? 0.5,
+    maxTokens: presets?.text?.maxTokens ?? 1024,
+    stream: false,
+  });
+  const obj = parseRawObject(raw);
+  return {
+    id: params.character.id,
+    name: params.character.name,
+    role: params.character.role,
+    appearance: asString(obj.appearance),
+    personality: asString(obj.personality),
+    wardrobe: asString(obj.wardrobe),
+  };
+}
+
+// ─── Stage 2: Act flesh-out ────────────────────────────────────────────────
+
+export interface ExpandActParams extends ExpandStageParams {
+  premise: string;
+  characters: Character[];
+  act: ActSkeleton;
+  onDelta?: (delta: string, accumulated: string) => void;
+}
+
+const ACT_SYSTEM_PROMPT = `You are the screenplay writer for Lumio, a generative film studio.
+
+OUTPUT FORMAT (non-negotiable):
+- Reply with a single JSON object matching a single act:
+    {
+      "id": string, "title": string, "summary": string,
+      "scenes": [
+        {
+          "id": string, "heading": string, "location": string,
+          "timeOfDay": "day"|"night"|"dawn"|"dusk", "mood": string,
+          "dialogue": [
+            { "id": "d-<n>", "characterId": string, "text": string, "direction"?: string }
+          ],
+          "shots": [
+            {
+              "id": "shot-<n>", "index": <int>,
+              "shotType": "WIDE"|"EST"|"OTS"|"MS"|"MCU"|"CU"|"ECU"|"INSERT",
+              "description": string,
+              "cameraCommands": string[],
+              "mode": "t2v"|"i2v"|"fl2v"|"s2v",
+              "duration": 6 | 10, "resolution": "720P"|"768P"|"1080P"
+            }
+          ],
+          "lookDevRefs": []
+        }
+      ]
+    }
+
+RULES:
+- Reply in locale "<LOCALE>".
+- Fill every scene with shots and dialogue based on the act skeleton.
+- characterId in dialogue MUST match the provided character cards.
+- cameraCommands from: [Truck left] [Truck right] [Pan left] [Pan right] [Push in] [Pull out]
+  [Pedestal up] [Pedestal down] [Tilt up] [Tilt down] [Zoom in] [Zoom out]
+  [Shake] [Tracking shot] [Static shot]. Default ["Static shot"].
+- dialogue.text ≤ ~140 chars; break long lines.
+- Set mode: t2v (default), i2v (key-frame exists), fl2v (both frames), s2v (named character).`;
+
+/** Stage 2: outline act + characters → fleshed act with shots and dialogue. Streaming. */
+export async function expandAct(
+  params: ExpandActParams,
+): Promise<{ act: Act; characters: ExtractedCharacter[] }> {
+  const charBrief = params.characters
+    .map((c) => `${c.id}: ${c.name} — ${c.appearance ?? ""} ${c.wardrobe ?? ""}`.trim())
+    .join("\n");
+  const messages: ChatMessage[] = [
+    { role: "system", content: ACT_SYSTEM_PROMPT.replace("<LOCALE>", params.locale) },
+    { role: "user", content: [
+        `premise: ${params.premise}`,
+        `characters:\n${charBrief}`,
+        `act skeleton:\n${JSON.stringify({ ...params.act })}`,
+        `locale: ${params.locale}`,
+      ].join("\n\n") },
+  ];
+  const presets = await loadProjectPresets(params.projectId);
+  const { buffer, finishReason } = await streamAccumulate({
+    model: presets?.text?.model ?? "MiniMax-M3",
+    messages,
+    temperature: presets?.text?.temperature ?? 0.7,
+    maxTokens: presets?.text?.maxTokens ?? 8192,
+    onDelta: params.onDelta,
+  });
+  const obj = parseRawObject(buffer);
+  const act = normalizeAct(obj);
+  if (!act) throw new ScreenplayError("actParseFailed", "Could not parse expanded act.");
+  if (finishReason === "length") {
+    // Truncation is survivable for acts — the normalized result is partial but usable.
+  }
+  return { act, characters: extractCharactersFromObject(obj) };
+}
+
+// ─── Stage 3: Music brief ──────────────────────────────────────────────────
+
+export interface ExpandMusicBriefParams extends ExpandStageParams {
+  premise: string;
+  acts: Act[];
+  mood: string;
+}
+
+const MUSIC_SYSTEM_PROMPT = `You are the music supervisor for Lumio, a generative film studio.
+
+OUTPUT FORMAT (non-negotiable):
+- Reply with a single JSON object. No prose, no fences, no commentary.
+- Schema:
+    {
+      "global": {
+        "mood": string, "suggestedBpm": number, "genre": string, "motif": string
+      },
+      "perAct": [
+        { "actId": string, "cue": { "mood": string, "suggestedBpm": number, "genre": string, "motif": string } }
+      ]
+    }
+
+RULES:
+- Reply in locale "<LOCALE>".
+- The global cue sets the overall tone; per-act cues vary the motif.
+- Suggested BPM should fit the genre and mood (e.g. 60–80 for ambient, 120–140 for energetic).
+- motif is a 1–2 sentence description of the recurring musical idea.`;
+
+/** Normalize a parsed M3 music brief object into a valid `MusicBrief`. */
+export function normalizeMusicBrief(obj: Record<string, unknown>): MusicBrief {
+  const normalizeCue = (o: Record<string, unknown>): MusicCue => ({
+    mood: asString(o.mood),
+    suggestedBpm: typeof o.suggestedBpm === "number" && Number.isFinite(o.suggestedBpm)
+      ? o.suggestedBpm
+      : undefined,
+    genre: asString(o.genre),
+    motif: asString(o.motif),
+  });
+  const global = normalizeCue((obj.global as Record<string, unknown>) ?? {});
+  const perAct: ActMusicCue[] = asArray(obj.perAct).map((entry) => {
+    const eo = entry as Record<string, unknown>;
+    return {
+      actId: asString(eo.actId),
+      cue: normalizeCue((eo.cue as Record<string, unknown>) ?? {}),
+    };
+  });
+  return { global, perAct };
+}
+
+/** Stage 3: completed screenplay → music cue sheet. Non-streaming. */
+export async function expandMusicBrief(
+  params: ExpandMusicBriefParams,
+): Promise<MusicBrief> {
+  const actSummary = params.acts
+    .map((a) => `act ${a.id} "${a.title}": ${a.summary}; scenes: ${a.scenes.map((s) => s.heading).join(", ")}`)
+    .join("\n");
+  const messages: ChatMessage[] = [
+    { role: "system", content: MUSIC_SYSTEM_PROMPT.replace("<LOCALE>", params.locale) },
+    { role: "user", content: [
+        `premise: ${params.premise}`,
+        `mood: ${params.mood}`,
+        `screenplay:\n${actSummary}`,
+      ].join("\n\n") },
+  ];
+  const presets = await loadProjectPresets(params.projectId);
+  const raw = await generateText({
+    model: presets?.text?.model ?? "MiniMax-M3",
+    messages,
+    temperature: presets?.text?.temperature ?? 0.8,
+    maxTokens: presets?.text?.maxTokens ?? 2048,
+    stream: false,
+  });
+  const obj = parseRawObject(raw);
+  return normalizeMusicBrief(obj);
+}
+
 // --- Defensive parsing + normalization --------------------------------------
 
 /**
@@ -331,6 +666,10 @@ function asStringArray(v: unknown): string[] {
 
 function asNumber(v: unknown, fallback: number): number {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
+function asArray(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
 }
 
 function normalizeShot(raw: unknown, sceneId: string, index: number): Shot {

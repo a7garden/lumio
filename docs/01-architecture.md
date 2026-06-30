@@ -17,9 +17,9 @@ flowchart TD
     CMD["commands.rs — #[tauri::command] surface"]
     STATE["state.rs — API key (secrets.toml) + reqwest::Client"]
     MM["minimax/* — one module per modality"]
+    JOBS["jobs::Catalog — in-memory tracker for long-running work,<br/>persisted to $APPDATA/lumio/jobs.json"]
     ORCH["orchestration (planned): asset store, polling, prompt flows"]
     FFMPEG["FFmpeg sidecar (tauri-plugin-shell)"]
-  end
   subgraph External["External services"]
     MMX["MiniMax API<br/>api.minimax.io"]
   end

@@ -688,6 +688,30 @@ flowchart TB
 The director stays in the loop between every box — `Shot.prompt` is editable
 up until the moment Phase 4 (`minimax_generate_video`) is invoked.
 
+## (3) Pipeline stages — the 4-stage expansion (doc 19)
+
+The single-pass `expandScreenplay` (§1 above) is the fast-path fallback. The
+default path is a fixed 4-stage fan-out that produces a richer result
+(character cards + music brief) and avoids the 8192-token truncation that
+breaks `feature`-length single-pass.
+
+| Stage | Primitive | Input | Output | Stream | maxTokens |
+|-------|-----------|-------|--------|--------|-----------|
+| 0 | `expandOutline` | scenario, locale, length, mood | `Outline { premise, characters[], acts[] }` | yes | 4096 |
+| 1 | `expandCharacter` × N | premise + roster entry | appearance, wardrobe, personality | no | 1024 |
+| 2 | `expandAct` × M | premise + characters + act skeleton | flesh `Act` with shots/dialogue | yes | 4096–8192 |
+| 3 | `expandMusicBrief` | premise + acts + mood | `MusicBrief { global, perAct[] }` | no | 2048 |
+
+Each stage is a catalog-tracked job (`JobKind::Screenplay`) with cooperative
+cancel. The canonical prompt text lives in `src/lib/screenplay.ts`
+(`OUTLINE_SYSTEM_PROMPT`, `CHARACTER_SYSTEM_PROMPT`, `ACT_SYSTEM_PROMPT`,
+`MUSIC_SYSTEM_PROMPT`). Stage outputs are persisted as partial files
+(`outline.json`, `screenplay/acts/<id>.json`, `music_brief.json`) for
+idempotent resume.
+
+See [19 — Screenplay Pipeline](19-screenplay-pipeline.md) for the full
+design: storage authority model, migration, resume semantics, and UI.
+
 ## Cross-references
 
 - Raw endpoint params and field semantics: [03 — MiniMax API Reference](03-minimax-api-reference.md) (sections §Text Generation, §Video Generation).

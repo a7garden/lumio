@@ -396,6 +396,10 @@ pub struct Project {
     pub render_jobs: Vec<RenderJob>,
     #[serde(default)]
     pub presets: Option<GenerationPresets>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<Outline>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub music_brief: Option<MusicBrief>,
 }
  
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -570,6 +574,93 @@ pub struct Shot {
     pub status: ShotStatus,
 }
 
+// --- Pipeline types (doc 19) -------------------------------------------------
+
+/// Stage 0 output: the story premise, character roster, and act skeletons.
+/// Intermediate artifact — consumed by Stages 1 and 2, retained on disk
+/// only for idempotent resume. See `docs/19-screenplay-pipeline.md`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Outline {
+    #[serde(default)]
+    pub premise: String,
+    #[serde(default)]
+    pub characters: Vec<CharacterRoster>,
+    #[serde(default)]
+    pub acts: Vec<ActSkeleton>,
+    #[serde(default)]
+    pub length: String,
+}
+
+/// A character stub in the outline — id/name/role only, no appearance.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterRoster {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub role: String,
+}
+
+/// An act skeleton in the outline — scenes have no shots or dialogue yet.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActSkeleton {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub scenes: Vec<SceneSkeleton>,
+}
+
+/// A scene skeleton — heading/location/mood only, no shots or dialogue.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SceneSkeleton {
+    pub id: String,
+    pub heading: String,
+    #[serde(default)]
+    pub location: String,
+    #[serde(default)]
+    pub time_of_day: TimeOfDay,
+    #[serde(default)]
+    pub mood: String,
+}
+
+/// Stage 3 output: a music cue sheet with per-act motifs.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MusicBrief {
+    #[serde(default)]
+    pub global: MusicCue,
+    #[serde(default)]
+    pub per_act: Vec<ActMusicCue>,
+}
+
+/// A single music cue — mood, tempo, genre, motif.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MusicCue {
+    #[serde(default)]
+    pub mood: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested_bpm: Option<u32>,
+    #[serde(default)]
+    pub genre: String,
+    #[serde(default)]
+    pub motif: String,
+}
+
+/// Per-act music cue entry.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActMusicCue {
+    pub act_id: String,
+    #[serde(default)]
+    pub cue: MusicCue,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LookDev {
@@ -659,6 +750,10 @@ pub struct Asset {
     /// Upstream MiniMax file_id when the asset was downloaded from there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mini_max_file_id: Option<String>,
+    /// User-editable display name. Absent (not null) means the UI
+    /// should show the timestamp label as today (docs/19 §10.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     #[serde(default)]
     pub source: AssetSource,
     pub created_at: String,
@@ -677,6 +772,11 @@ pub struct AssetSource {
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_id: Option<String>,
+    /// When set, this image asset is the visual cover for the
+    /// `audio-music` asset with this id (docs/19 §10.2). Add-only;
+    /// absent on every existing on-disk project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_for_music_asset_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

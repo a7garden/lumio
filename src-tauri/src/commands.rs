@@ -11,12 +11,80 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::minimax::{balance, files, image, music, speech, text, video};
 use crate::minimax::error::MiniMaxError;
 use crate::minimax::types::{GeneratedImage, TokenRemains, VideoTask};
+use crate::jobs::{Job, JobKind, JobRefs, JobResult};
 use crate::project::{
     self, AspectRatio, Asset, AssetKind, AssetSource, GenerationPresets,
     Language, Locale, Project, ProjectError, ProjectSummary, RenderJob, UsageEntry, VisualDirection,
     Voice,
 };
 use crate::state::AppState;
+
+/// Build a placeholder `TokenRemains` for the local-estimate fallback path.
+/// Kept here (not in `minimax::types`) so the wire shape stays a one-field-
+/// per-thing struct that the webview mirrors directly.
+/// Build a placeholder `TokenRemains` for the local-estimate fallback path.
+/// `err` is the message we surface to the badge so the user can tell *why*
+/// the live fetch failed (auth, network, schema, etc.) instead of a generic
+/// "estimating" string.
+fn token_remains_placeholder(err: Option<&str>) -> TokenRemains {
+    let error = err.map(|s| s.to_string());
+    let label = match err {
+        Some(m) => format!("Quota API: {m}"),
+        None => "Estimating usage…".to_string(),
+    };
+    TokenRemains {
+        remaining_fraction: None,
+        label,
+        primary_label: String::new(),
+        plan_name: None,
+        live: false,
+        window: None,
+        services: Vec::new(),
+        error,
+    }
+}
+
+// --- Catalog wrappers (docs/18) --------------------------------------------
+//
+// Most generation commands are synchronous from the webview's perspective:
+// they `await` a single MiniMax call and resolve. The catalog still wants
+// to track them so the header bell shows "image / lyrics just finished"
+// and **Retry** is one click. These two helpers cover both shapes:
+//
+// - `run_tracked_sync`: wrap a sync inner call, register the job before
+//   it runs, mark it succeeded on `Ok` and failed on `Err`.
+// - The `JobHandle` returned by `catalog.create` is for a worker that
+//   lives across awaits. A sync call doesn't need it, so we drop it
+//   after registering.
+
+/// Run a synchronous generation under the catalog. The job is registered
+/// as `queued` → `running` → `succeeded` (or `failed`).
+async fn run_tracked_sync<F, T, E>(
+    catalog: &std::sync::Arc<crate::jobs::Catalog>,
+    kind: JobKind,
+    title_key: &str,
+    refs: JobRefs,
+    inner: F,
+) -> Result<T, E>
+where
+    F: std::future::Future<Output = Result<T, E>>,
+    E: std::fmt::Display,
+{
+    let job = Job::new_queued(kind, title_key, refs);
+    let handle = catalog.create(job);
+    catalog.start(&handle.id);
+    match inner.await {
+        Ok(v) => {
+            catalog.complete(&handle.id, JobResult::default());
+            Ok(v)
+        }
+        Err(e) => {
+            catalog.fail(&handle.id, e.to_string());
+            Err(e)
+        }
+    }
+}
+
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -29,6 +97,26 @@ pub struct ApiKeyStatus {
 pub async fn minimax_api_key_status(state: State<'_, AppState>) -> Result<ApiKeyStatus, MiniMaxError> {
     let (has_key, masked) = state.status();
     Ok(ApiKeyStatus { has_key, masked })
+}
+
+#[tauri::command]
+pub async fn minimax_generate_text(
+    req: text::TextRequest,
+    state: State<'_, AppState>,
+    app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Result<String, MiniMaxError> {
+    let key = state.require_key()?;
+    let result = run_tracked_sync(
+        &catalog,
+        JobKind::Text,
+        JobKind::Text.title_key(),
+        JobRefs::default(),
+        text::generate(&state.http, &key, req, &app),
+    )
+    .await;
+    emit_remains(&state, &app).await;
+    result
 }
 
 #[tauri::command]
@@ -52,12 +140,9 @@ pub async fn minimax_token_remains(
     state: State<'_, AppState>,
 ) -> Result<TokenRemains, MiniMaxError> {
     let key = state.require_key()?;
-    Ok(balance::fetch(&state.http, &key).await.unwrap_or(TokenRemains {
-        remaining_fraction: None,
-        label: "Estimating usage…".to_string(),
-        live: false,
-        window: None,
-    }))
+    Ok(balance::fetch(&state.http, &key)
+        .await
+        .unwrap_or_else(|e| token_remains_placeholder(Some(&e.to_string()))))
 }
 
 /// After any generation, push a fresh remaining-quota figure to the webview so
@@ -65,40 +150,36 @@ pub async fn minimax_token_remains(
 /// are swallowed — the badge simply keeps its last known value.
 async fn emit_remains(state: &AppState, app: &AppHandle) {
     if let Ok(key) = state.require_key() {
-        let remains = balance::fetch(&state.http, &key).await.unwrap_or(TokenRemains {
-            remaining_fraction: None,
-            label: "Estimating usage…".to_string(),
-            live: false,
-            window: None,
-        });
+        let remains = balance::fetch(&state.http, &key)
+            .await
+            .unwrap_or_else(|e| token_remains_placeholder(Some(&e.to_string())));
         let _ = app.emit("minimax://token-remains", remains);
     }
 }
 
-#[tauri::command]
-pub async fn minimax_generate_text(
-    req: text::TextRequest,
-    state: State<'_, AppState>,
-    app: AppHandle,
-) -> Result<String, MiniMaxError> {
-    let key = state.require_key()?;
-    let out = text::generate(&state.http, &key, req, &app).await?;
-    emit_remains(&state, &app).await;
-    Ok(out)
-}
+/// After any generation, push a fresh remaining-quota figure to the webview so
+/// the header badge stays live without a manual refresh. Best-effort: errors
+/// are swallowed — the badge simply keeps its last known value.
 
 #[tauri::command]
 pub async fn minimax_generate_images(
     req: image::ImageRequest,
     state: State<'_, AppState>,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<Vec<GeneratedImage>, MiniMaxError> {
     let key = state.require_key()?;
-    let out = image::generate(&state.http, &key, req).await?;
+    let result = run_tracked_sync(
+        &catalog,
+        JobKind::Image,
+        JobKind::Image.title_key(),
+        JobRefs::default(),
+        image::generate(&state.http, &key, req),
+    )
+    .await;
     emit_remains(&state, &app).await;
-    Ok(out)
+    result
 }
-
 #[tauri::command]
 pub async fn minimax_generate_video(
     project_id: String,
@@ -131,19 +212,42 @@ pub async fn minimax_generate_video(
 /// The frontend correlates the task id back to its shot row in its own
 /// store and writes Shot.clipAssetId + Shot.status — that's the single
 /// writer to project.json for shot fields.
+///
+/// The job is also registered with the background-jobs catalog (docs/18)
+/// so the header bell shows progress and **Cancel** works. `refs` carries
+/// optional shot/act/scene ids so the bell popover can deep-link to the
+/// source row in the screenplay tree.
 #[tauri::command]
-pub async fn minimax_track_video_task(
+pub fn minimax_track_video_task(
     project_id: String,
     task_id: String,
     prompt: String,
     model: String,
+    shot_id: Option<String>,
+    act_id: Option<String>,
+    scene_id: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), MiniMaxError> {
-    let key = state.require_key()?;
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Result<String, MiniMaxError> {
+    let key = state
+        .require_key()
+        .map_err(|e| MiniMaxError::Other(format!("{e}")))?;
     let http = state.http.clone();
-    crate::project::orchestrator::spawn_video_poll(app, http, key, project_id, task_id, prompt, model);
-    Ok(())
+    let refs = JobRefs {
+        project_id: Some(project_id.clone()),
+        shot_id,
+        act_id,
+        scene_id,
+        task_id: Some(task_id.clone()),
+        ..Default::default()
+    };
+    let job = Job::new_queued(JobKind::Video, "jobs.kind.video", refs);
+    let handle = catalog.create(job);
+    crate::project::orchestrator::spawn_video_poll(
+        app, http, key, project_id, task_id.clone(), prompt, model, handle,
+    );
+    Ok(task_id)
 }
 
 /// Resolve an optional LOCAL reference asset id to a MiniMax download URL by
@@ -196,32 +300,56 @@ pub async fn minimax_generate_speech(
     req: speech::SpeechRequest,
     state: State<'_, AppState>,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    let out = speech::generate(&state.http, &key, req).await?;
+    let result = run_tracked_sync(
+        &catalog,
+        JobKind::Speech,
+        JobKind::Speech.title_key(),
+        JobRefs::default(),
+        speech::generate(&state.http, &key, req),
+    )
+    .await;
     emit_remains(&state, &app).await;
-    Ok(out)
+    result
 }
-
 #[tauri::command]
 pub async fn minimax_generate_music(
     req: music::MusicRequest,
     state: State<'_, AppState>,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    let out = music::generate(&state.http, &key, req).await?;
+    let result = run_tracked_sync(
+        &catalog,
+        JobKind::Music,
+        JobKind::Music.title_key(),
+        JobRefs::default(),
+        music::generate(&state.http, &key, req),
+    )
+    .await;
     emit_remains(&state, &app).await;
-    Ok(out)
+    result
 }
 
 #[tauri::command]
 pub async fn minimax_generate_lyrics(
     theme: String,
+    seed: Option<String>,                                  // NEW per docs/19 §3.2
     state: State<'_, AppState>,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<String, MiniMaxError> {
     let key = state.require_key()?;
-    music::lyrics(&state.http, &key, theme).await
+    run_tracked_sync(
+        &catalog,
+        JobKind::Lyrics,
+        JobKind::Lyrics.title_key(),
+        JobRefs::default(),
+        music::lyrics(&state.http, &key, theme, seed.as_deref()),
+    )
+    .await
 }
 
 
@@ -356,6 +484,7 @@ pub struct RenderResult {
 pub async fn render_run(
     project: Project,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<RenderResult, ProjectError> {
     let dir = app
         .path()
@@ -366,11 +495,25 @@ pub async fn render_run(
         .join(&project.id)
         .join("render");
     let output = dir.join("output.mp4");
-    let log = crate::render::render_concat(&app, &project, output.clone()).await?;
-    Ok(RenderResult {
-        output_path: output.to_string_lossy().into_owned(),
-        log,
-    })
+    let refs = JobRefs {
+        project_id: Some(project.id.clone()),
+        ..Default::default()
+    };
+    let inner = async {
+        let log = crate::render::render_concat(&app, &project, output.clone()).await?;
+        Ok::<_, ProjectError>(RenderResult {
+            output_path: output.to_string_lossy().into_owned(),
+            log,
+        })
+    };
+    run_tracked_sync(
+        &catalog,
+        JobKind::Render,
+        JobKind::Render.title_key(),
+        refs,
+        inner,
+    )
+    .await
 }
 
 // --- Asset upload (for video references, music cover reference, voice clone) ---
@@ -506,20 +649,32 @@ pub async fn speech_synthesize_async(
     model: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<Asset, ProjectError> {
     let key = state.require_key().map_err(|e| ProjectError::Other(format!("{e}")))?;
-    crate::project::speech_long::run(
-        &app,
-        &state.http,
-        &key,
-        &project_id,
-        &text,
-        &voice_id,
-        model.as_deref(),
+    let refs = JobRefs {
+        project_id: Some(project_id.clone()),
+        ..Default::default()
+    };
+    let result = run_tracked_sync(
+        &catalog,
+        JobKind::Speech,
+        JobKind::Speech.title_key(),
+        refs,
+        crate::project::speech_long::run(
+            &app,
+            &state.http,
+            &key,
+            &project_id,
+            &text,
+            &voice_id,
+            model.as_deref(),
+        ),
     )
-    .await
+    .await;
+    emit_remains(&state, &app).await;
+    result
 }
-
 // --- Music cover ---
 
 #[tauri::command]
@@ -530,20 +685,56 @@ pub async fn music_cover(
     lyrics: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
+    catalog: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
 ) -> Result<Asset, ProjectError> {
     let key = state.require_key().map_err(|e| ProjectError::Other(format!("{e}")))?;
     let path = std::path::PathBuf::from(&reference_audio_path);
     let url = crate::project::music_cover::upload_reference(&state.http, &key, &path)
         .await
         .map_err(|e| ProjectError::Other(format!("music cover reference upload: {e}")))?;
-    crate::project::music_cover::run_cover(
+    let refs = JobRefs {
+        project_id: Some(project_id.clone()),
+        ..Default::default()
+    };
+    run_tracked_sync(
+        &catalog,
+        JobKind::Music,
+        JobKind::Music.title_key(),
+        refs,
+        crate::project::music_cover::run_cover(
+            &app,
+            &state.http,
+            &key,
+            &project_id,
+            &url,
+            &prompt,
+            lyrics.as_deref(),
+        ),
+    )
+    .await
+}
+
+/// Generate a visual cover art image for a music asset (docs/19 §7).
+/// Returns a new `image` Asset with `source.coverForMusicAssetId` set.
+#[tauri::command]
+pub async fn music_visual_cover(
+    project_id: String,
+    music_asset_id: String,
+    prompt: String,
+    aspect_ratio: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<Asset, ProjectError> {
+    let key = state.require_key().map_err(|e| ProjectError::Other(format!("{e}")))?;
+    let ar = aspect_ratio.as_deref().unwrap_or("1:1");
+    crate::project::music_visual_cover::generate_visual_cover(
         &app,
         &state.http,
         &key,
         &project_id,
-        &url,
+        &music_asset_id,
         &prompt,
-        lyrics.as_deref(),
+        ar,
     )
     .await
 }
@@ -604,5 +795,142 @@ pub fn render_job_record(
     let mut project = crate::project::store::store_open(&app, &project_id)?;
     project.render_jobs.push(job);
     crate::project::store::store_save(&app, project)?;
+    Ok(())
+}
+
+// --- Background-jobs catalog (docs/18) -------------------------------------
+//
+// The catalog is the single source of truth for in-flight work. The webview
+// subscribes to `minimax://job` once at boot and mirrors the result in
+// `src/stores/jobs.ts`. The commands here are the read/control surface.
+
+/// All jobs, newest first. Used by the bell popover and the **History** tab.
+#[tauri::command]
+pub fn jobs_list(state: State<'_, std::sync::Arc<crate::jobs::Catalog>>) -> Vec<Job> {
+    state.list()
+}
+
+/// Subset of `jobs_list` where `status.is_active()`. Used by the header
+/// bell badge — count = `length(jobs_active)`.
+#[tauri::command]
+pub fn jobs_active(state: State<'_, std::sync::Arc<crate::jobs::Catalog>>) -> Vec<Job> {
+    state.list_active()
+}
+
+/// Signal cancel on a job. The worker observes the signal at its next safe
+/// boundary; the catalog keeps the job in `running` (or whatever it was)
+/// until the worker calls `complete` / `fail` itself. If the job is
+/// already terminal, this is a no-op and returns the current state.
+#[tauri::command]
+pub fn jobs_cancel(
+    id: String,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Option<Job> {
+    state.cancel(&id)
+}
+
+/// Hide a terminal job from the bell badge. Preserved in the on-disk log
+/// and the **History** tab. **Retry** still works.
+#[tauri::command]
+pub fn jobs_dismiss(
+    id: String,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Option<Job> {
+    state.dismiss(&id)
+}
+
+/// Trim terminal jobs older than 7 days. Returns the number of jobs
+/// removed. The cap is hardcoded for v1; later, expose via settings.
+#[tauri::command]
+pub fn jobs_clear_history(
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> usize {
+    state.trim_terminal(std::time::Duration::from_secs(7 * 24 * 60 * 60))
+}
+
+// --- Generic catalog commands (docs/18) -----------------------------------
+//
+// Three thin commands let the webview drive the catalog directly for
+// kinds whose work is not background-polled by the backend (e.g. a
+// streaming screenplay expansion whose upstream is an SSE connection the
+// Rust side doesn't own). The backend remains the source of truth —
+// emitted events and persisted state both flow through the catalog.
+
+/// Register a new job. The webview generates the id and references; the
+/// catalog emits the queued event and returns the canonical job.
+#[tauri::command]
+pub fn jobs_register(
+    job: Job,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Job {
+    let handle = state.create(job);
+    // The handle exists for a worker to signal cancel; the webview
+    // caller doesn't need it back. We do, however, want the canonical
+    // record (with `startedAt` filled by the catalog).
+    state.get(&handle.id).expect("just-created job must exist")
+}
+
+/// Update progress on an active job. Idempotent; no-op on terminal jobs.
+#[tauri::command]
+pub fn jobs_progress(
+    id: String,
+    progress: f32,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Option<Job> {
+    state.set_progress(&id, progress)
+}
+
+/// Mark a webview-driven job as succeeded. Pass the optional result
+/// payload (asset id, output path, etc.) so **View** in the bell can
+/// deep-link.
+#[tauri::command]
+pub fn jobs_complete(
+    id: String,
+    result: Option<JobResult>,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Option<Job> {
+    state.complete(&id, result.unwrap_or_default())
+}
+
+/// Mark a webview-driven job as failed. The webview passes the localized
+/// error string; the catalog stores it on the job and emits a final
+/// event so the bell can surface a toast.
+#[tauri::command]
+pub fn jobs_fail(
+    id: String,
+    message: String,
+    state: State<'_, std::sync::Arc<crate::jobs::Catalog>>,
+) -> Option<Job> {
+    state.fail(&id, message)
+}
+
+// --- Pipeline partial writer (doc 19) ---------------------------------------
+
+/// Write a single partial file (e.g. `outline.json`, `music_brief.json`,
+/// `characters/<id>.json`) atomically into the project directory. The
+/// frontend calls this after each pipeline stage completes so the result
+/// is durable before the next stage starts. The write is temp+rename
+/// (same-filesystem atomic under POSIX).
+#[tauri::command]
+pub fn write_partial(
+    project_id: String,
+    name: String,
+    bytes: Vec<u8>,
+    app: AppHandle,
+) -> Result<(), String> {
+    let dir = crate::project::store::project_dir(&app, &project_id)
+        .map_err(|e| e.to_string())?;
+    // Allow subdirectories (e.g. "characters/<id>.json").
+    // Reject path traversal — `name` must stay inside the project dir.
+    if name.split('/').any(|seg| seg == "..") {
+        return Err(format!("invalid partial name: {name}"));
+    }
+    let target = dir.join(&name);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("mkdir partial parent: {e}"))?;
+    }
+    let tmp = target.with_extension("json.tmp");
+    std::fs::write(&tmp, &bytes).map_err(|e| format!("write partial tmp: {e}"))?;
+    std::fs::rename(&tmp, &target).map_err(|e| format!("rename partial tmp: {e}"))?;
     Ok(())
 }

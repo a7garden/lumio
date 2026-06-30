@@ -37,15 +37,49 @@ pub struct UsageWindow {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct TokenRemains {
-    /// Remaining quota in `[0,1]`; `None` when unknown.
-    pub remaining_fraction: Option<f64>,
+pub struct ServiceUsage {
+    /// Display name for this service (e.g. "Text Generation", "Video").
     pub label: String,
-    /// `true` when the figure came from the live Token/Coding Plan API
-    /// (`/v1/token_plan/remains`, falling back to
-    /// `/v1/api/openplatform/coding_plan/remains`).
+    /// Window type: "5 hours", "Today", "Weekly".
+    pub window_type: String,
+    /// Formatted time range string.
+    pub time_range: String,
+    /// Number of tokens/requests used in this window.
+    pub usage: i64,
+    /// Total limit for this window.
+    pub limit: i64,
+    /// Percent used, in [0, 100].
+    pub percent: f64,
+    /// When this window resets.
+    pub resets_at: Option<UsageWindow>,
+    /// Human-readable reset description.
+    pub reset_description: String,
+    /// True when this lane is unlimited (status=3 + 100% remaining).
+    pub is_unlimited: bool,
+}
+
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenRemains {
+    /// Remaining quota in [0,1]; None when unknown.
+    pub remaining_fraction: Option<f64>,
+    /// Short label for the badge (e.g. "77% left" or "Auth failed").
+    pub label: String,
+    /// Primary lane label with name and counts (e.g. "Text Generation · 7650 / 10000 left").
+    pub primary_label: String,
+    /// Plan name from the API (e.g. "Plus", "Max") or inferred from quota shape.
+    pub plan_name: Option<String>,
+    /// True when from live Token/Coding Plan API.
     pub live: bool,
+    /// Current interval window.
     pub window: Option<UsageWindow>,
+    /// All service lanes parsed from the multi-service API response.
+    #[serde(default)]
+    pub services: Vec<ServiceUsage>,
+    /// Set when the live fetch failed and we're showing the placeholder.
+    /// Frontend surfaces this so the user knows *why* the badge is "estimating".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 // --- Video task -------------------------------------------------------------

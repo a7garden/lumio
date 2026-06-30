@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { NoProject } from "@/components/no-project";
 import { useTranslation } from "react-i18next";
 import { Loader2, Pencil, ScrollText, Sparkles, Video } from "lucide-react";
@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProjects } from "@/stores/projects";
-import { expandScreenplay, mergeCharacters, regenerateAct, regenerateScene, regenerateShot } from "@/lib/screenplay";
+import { useExpand, type ExpandState } from "@/stores/expand";
+import { mergeCharacters, regenerateAct, regenerateScene, regenerateShot } from "@/lib/screenplay";
 import { compileMoodHint } from "@/lib/style";
-import { errorMessage } from "@/lib/errors";
 import type { Act, Scene, Shot, ShotStatus, DialogueLine, Locale, Project } from "@/lib/project";
 
 const STATUS_VARIANT: Record<ShotStatus, "outline" | "secondary" | "success" | "warning" | "destructive"> = {
@@ -43,25 +43,34 @@ export function ScreenplayPage() {
   const current = useProjects((s) => s.current);
   const mutate = useProjects((s) => s.mutateCurrent);
   const persist = useProjects((s) => s.persistCurrent);
-  const [expanding, setExpanding] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
-  const [liveDraft, setLiveDraft] = useState<string | null>(null);
-   const inFlightRef = useRef<string | null>(null);
+  const phase = useExpand((s) => s.phase);
+  const expandError = useExpand((s) => s.error);
+  const outlineBuffer = useExpand((s) => s.outlineBuffer);
+  const actBuffers = useExpand((s) => s.actBuffers);
+  const stages = useExpand((s) => s.stages);
+  const startExpand = useExpand((s) => s.start);
+  const cancelExpand = useExpand((s) => s.cancel);
+  const [length, setLength] = useState<"short" | "feature">("short");
   if (!current) return <NoProject titleKey="screenplay.noProjectTitle" descriptionKey="screenplay.noProjectDescription" />;
   const screenplay = current.screenplay;
   const hasScreenplay = screenplay.acts.length > 0;
+  const expanding = phase !== "idle" && phase !== "done";
 
-  async function handleExpand() {
-    if (!current) return; setExpanding(true); setError(null); setWarning(null);
-    const id = `exp-${Date.now()}`; inFlightRef.current = id;
-    try {
-      const r = await expandScreenplay({ projectId: current.id, scenario: current.scenario, locale: current.locale, aspectRatio: current.aspectRatio, mood: compileMoodHint(current.visualDirection), onDelta: (_d, acc) => { if (inFlightRef.current === id) setLiveDraft(acc); } });
-      if (r.warning) setWarning(t(`screenplay.warning.${r.warning}`));
-      mutate((p) => ({ ...p, screenplay: r.screenplay, lookDev: { ...p.lookDev, characters: mergeCharacters(p.lookDev.characters, r.characters) } }));
-      setLiveDraft(null); await persist();
-    } catch (err) { setError(errorMessage(err)); }
-    finally { if (inFlightRef.current === id) { inFlightRef.current = null; setLiveDraft(null); } setExpanding(false); }
+  // Live draft: outline buffer during Stage 0, first running act buffer during Stage 2.
+  const liveDraft = phase === "outline" && outlineBuffer
+    ? outlineBuffer
+    : phase === "acts" && Object.values(actBuffers).find((b) => b.length > 0)
+      ? Object.values(actBuffers).find((b) => b.length > 0)
+      : null;
+
+  function handleExpand() {
+    startExpand({
+      scenario: current!.scenario,
+      locale: current!.locale,
+      aspectRatio: current!.aspectRatio,
+      length,
+      mood: compileMoodHint(current!.visualDirection),
+    });
   }
 
   return (
@@ -69,10 +78,17 @@ export function ScreenplayPage() {
       <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground"><ScrollText className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1"><h1 className="truncate text-xl font-semibold">{current.name}</h1><p className="text-sm text-muted-foreground">{t("screenplay.subtitle")}</p></div>
+        <Select value={length} onValueChange={(v) => setLength(v as "short" | "feature")} disabled={expanding}>
+          <SelectTrigger className="h-9 w-28 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="short">{t("expand.length.short")}</SelectItem>
+            <SelectItem value="feature">{t("expand.length.feature")}</SelectItem>
+          </SelectContent>
+        </Select>
         <Button onClick={handleExpand} disabled={expanding || !current.scenario.trim()}>{expanding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{expanding ? t("common.loading") : t("screenplay.expand")}</Button>
       </div>
-      {error && <p className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-      {warning && <p className="mt-2 rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">{warning}</p>}
+      {expandError && <p className="mt-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{expandError}</p>}
+      {expanding && <ExpandProgressCard phase={phase} stages={stages} onCancel={cancelExpand} />}
       <Card className="mt-6">
         <CardHeader><CardTitle>{t("screenplay.scenarioTitle")}</CardTitle><CardDescription>{t("screenplay.scenarioDescription")}</CardDescription></CardHeader>
         <CardContent><Textarea id="scenario" value={current.scenario} onChange={(e) => mutate((p) => ({ ...p, scenario: e.target.value }))} onBlur={() => persist()} placeholder={t("screenplay.scenarioPlaceholder")} rows={5} /></CardContent>
@@ -80,6 +96,43 @@ export function ScreenplayPage() {
       {liveDraft && (<Card className="mt-4 border-dashed border-primary/40"><CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />{t("screenplay.liveDraft")}</CardTitle></CardHeader><CardContent><pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 font-mono text-xs">{liveDraft}</pre></CardContent></Card>)}
       {hasScreenplay ? (<div className="mt-6 flex flex-col gap-4">{screenplay.acts.map((act) => (<ActSection key={act.id} act={act} projectId={current.id} locale={current.locale} mutate={mutate} persist={persist} />))}</div>) : (<div className="mt-6 rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">{t("screenplay.empty")}</div>)}
     </div>
+  );
+}
+
+function ExpandProgressCard({ phase, stages, onCancel }: {
+  phase: string;
+  stages: ExpandState["stages"];
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const charTotal = Object.keys(stages.characters).length;
+  const charDone = Object.values(stages.characters).filter((s) => s.status === "succeeded").length;
+  const actTotal = Object.keys(stages.acts).length;
+  const actDone = Object.values(stages.acts).filter((s) => s.status === "succeeded").length;
+  const rows = [
+    { key: "outline", label: t("expand.stage.outline"), status: stages.outline.status },
+    { key: "characters", label: `${t("expand.stage.characters")} ${charDone}/${charTotal}`, status: phase === "characters" || charDone > 0 ? (charDone === charTotal ? "succeeded" : "running") : "idle" },
+    { key: "acts", label: `${t("expand.stage.acts")} ${actDone}/${actTotal}`, status: phase === "acts" || actDone > 0 ? (actDone === actTotal ? "succeeded" : "running") : "idle" },
+    { key: "music", label: t("expand.stage.music"), status: stages.music.status },
+  ];
+  return (
+    <Card className="mt-4 border-primary/30">
+      <CardContent className="flex items-center gap-4 py-3">
+        <div className="flex flex-1 items-center gap-3">
+          {rows.map((r, i) => (
+            <div key={r.key} className="flex items-center gap-2">
+              {i > 0 && <span className="text-muted-foreground">→</span>}
+              {r.status === "running" && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
+              {r.status === "succeeded" && <span className="text-primary">✓</span>}
+              {r.status === "failed" && <span className="text-destructive">✗</span>}
+              {(r.status === "idle" || r.status === "queued") && <span className="text-muted-foreground">○</span>}
+              <span className={`text-xs ${r.status === "running" ? "font-medium text-foreground" : "text-muted-foreground"}`}>{r.label}</span>
+            </div>
+          ))}
+        </div>
+        <Button variant="ghost" size="sm" onClick={onCancel} className="text-xs text-muted-foreground">{t("expand.cancel")}</Button>
+      </CardContent>
+    </Card>
   );
 }
 

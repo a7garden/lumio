@@ -46,6 +46,7 @@ pub fn save_image(
         cost_usd: None,
         currency: None,
         mini_max_file_id: None,
+        name: None,
         source,
         created_at: Utc::now().to_rfc3339(),
     })
@@ -106,6 +107,7 @@ pub async fn save_from_url(
         cost_usd: None,
         currency: None,
         mini_max_file_id: None,
+        name: None,
         source,
         created_at: Utc::now().to_rfc3339(),
     })
@@ -153,6 +155,7 @@ pub fn save_local(
         cost_usd: None,
         currency: None,
         mini_max_file_id: None,
+        name: None,
         source,
         created_at: Utc::now().to_rfc3339(),
     })

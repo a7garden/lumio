@@ -107,6 +107,8 @@ export interface Project {
   voices: Voice[];
   renderJobs: RenderJob[];
   assets: Asset[];
+  outline?: Outline;
+  musicBrief?: MusicBrief;
   presets?: GenerationPresets;
 }
 
@@ -208,6 +210,60 @@ export interface Shot {
   status: ShotStatus;
 }
 
+// --- Pipeline types (doc 19) -----------------------------------------------
+
+/** Stage 0 output: story premise, character roster, act skeletons. */
+export interface Outline {
+  premise: string;
+  characters: CharacterRoster[];
+  acts: ActSkeleton[];
+  length: "short" | "feature";
+}
+
+/** Character stub in the outline — id/name/role only, no appearance. */
+export interface CharacterRoster {
+  id: string;
+  name: string;
+  role: string;
+}
+
+/** Act skeleton in the outline — scenes have no shots or dialogue yet. */
+export interface ActSkeleton {
+  id: string;
+  title: string;
+  summary: string;
+  scenes: SceneSkeleton[];
+}
+
+/** Scene skeleton — heading/location/mood only, no shots or dialogue. */
+export interface SceneSkeleton {
+  id: string;
+  heading: string;
+  location: string;
+  timeOfDay: TimeOfDay;
+  mood: string;
+}
+
+/** Stage 3 output: a music cue sheet with per-act motifs. */
+export interface MusicBrief {
+  global: MusicCue;
+  perAct: ActMusicCue[];
+}
+
+/** A single music cue — mood, tempo, genre, motif. */
+export interface MusicCue {
+  mood: string;
+  suggestedBpm?: number;
+  genre: string;
+  motif: string;
+}
+
+/** Per-act music cue entry. */
+export interface ActMusicCue {
+  actId: string;
+  cue: MusicCue;
+}
+
 export interface LookDev {
   characters: Character[];
   locations: Reference[];
@@ -256,6 +312,8 @@ export interface Asset {
   costUsd?: number;
   currency?: BudgetCurrency;
   miniMaxFileId?: string;
+  /** User-editable display name; absent = timestamp label (docs/19 §10.1). */
+  name?: string;
   source: AssetSource;
   createdAt: string;
 }
@@ -266,6 +324,19 @@ export interface AssetSource {
   fileId?: string;
   prompt?: string;
   taskId?: string;
+  /** When set, this image asset is the visual cover for the
+   *  `audio-music` asset with this id (docs/19 §10.2). */
+  coverForMusicAssetId?: string;
+}
+
+/** Find the visual cover image for a music asset, if one exists. */
+export function coverForMusic(
+  assets: Asset[],
+  musicAssetId: string,
+): Asset | undefined {
+  return assets.find(
+    (a) => a.kind === "image" && a.source.coverForMusicAssetId === musicAssetId,
+  );
 }
 
 export interface Timeline {

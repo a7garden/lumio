@@ -522,6 +522,8 @@ mod tests {
             voices: vec![],
             render_jobs: vec![],
             presets: None,
+            outline: None,
+            music_brief: None,
         };
         let inputs = collect_inputs(&project);
         (project, inputs)
@@ -611,6 +613,8 @@ mod tests {
             render_jobs: vec![],
             voices: vec![],
             presets: None,
+            outline: None,
+            music_brief: None,
         };
         let inputs = collect_inputs(&project);
         (project, inputs)

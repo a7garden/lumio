@@ -24,8 +24,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProjects } from "@/stores/projects";
-import { onVideoTaskChanged, type VideoTask } from "@/lib/tauri";
+import { useJobs } from "@/stores/jobs";
 import { allShots, updateShotInProject } from "@/lib/screenplay";
+import { onVideoTaskChanged, type VideoTask } from "@/lib/tauri";
 import { generateAndPersistImage } from "@/lib/assets";
 import {
   buildShotPrompt,
@@ -119,14 +120,72 @@ function map_video_status(s: VideoTask["status"]): ShotStatus | null {
   }
 }
 
+/**
+ * Fallback sync: walk the background-jobs catalog for any video job whose
+ * `taskId` matches a shot in the current project, and reflect its status
+ * onto the shot row. Complements `useVideoTaskSubscription`: events fired
+ * while the user is on a different route are recovered on return.
+ */
+function useVideoJobCatalogSync() {
+  const mutate = useProjects((s) => s.mutateCurrent);
+  const persist = useProjects((s) => s.persistCurrent);
+  const jobsState = useJobs((s) => s);
+  // Re-derive on every catalog mutation. The selector returns a tuple
+  // shaped so React's referential equality collapses no-op runs.
+  const videoJobs: import("@/lib/tauri").Job[] = jobsState.order
+    .map((id: string) => jobsState.byId[id])
+    .filter((j): j is import("@/lib/tauri").Job => !!j && j.kind === "video" && !!j.refs.taskId);
+  useEffect(() => {
+    if (videoJobs.length === 0) return;
+    mutate((p) => {
+      let touched = false;
+      for (const job of videoJobs) {
+        const taskId = job.refs.taskId!;
+        const status = catalog_status_to_shot(job.status);
+        if (!status) continue;
+        for (const act of p.screenplay.acts) {
+          for (const scene of act.scenes) {
+            for (const shot of scene.shots) {
+              if (shot.taskId !== taskId) continue;
+              if (shot.status === status) continue;
+              shot.status = status;
+              if (status === "ready" && job.result.assetId) {
+                shot.clipAssetId = job.result.assetId;
+              }
+              touched = true;
+            }
+          }
+        }
+      }
+      return touched ? { ...p } : p;
+    });
+    void persist();
+  }, [videoJobs, mutate, persist]);
+}
+
+function catalog_status_to_shot(s: import("@/lib/tauri").JobStatus): ShotStatus | null {
+  switch (s) {
+    case "queued":
+      return "queued";
+    case "running":
+      return "generating";
+    case "succeeded":
+      return "ready";
+    case "failed":
+    case "cancelled":
+      return "failed";
+  }
+  return null;
+}
+
 export function ShotsPage() {
   useVideoTaskSubscription();
+  useVideoJobCatalogSync();
   const current = useProjects((s) => s.current);
   const { t } = useTranslation();
   if (!current) return <NoProject titleKey="video.noProjectTitle" descriptionKey="video.noProjectDescription" />;
 
   const shots = allShots(current.screenplay);
-
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex items-center gap-3">

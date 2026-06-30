@@ -80,10 +80,25 @@ pub async fn generate(
         .unwrap_or_default())
 }
 
-/// Generate full-song lyrics from a theme description.
-pub async fn lyrics(http: &reqwest::Client, key: &str, theme: String) -> Result<String, MiniMaxError> {
+/// Generate lyrics. `mode` is `write_full_song` when `seed` is None
+/// and `editing` when `seed` is Some — MiniMax uses the seed as the
+/// base text to refine rather than drafting from scratch. Wired up
+/// to surface the `editing` mode per docs/10 §lyrics-generation
+/// (open gap #3, now closed).
+pub async fn lyrics(
+    http: &reqwest::Client,
+    key: &str,
+    theme: String,
+    seed: Option<&str>,
+) -> Result<String, MiniMaxError> {
     let url = format!("{}/v1/lyrics_generation", api_base());
-    let payload = json!({ "mode": "write_full_song", "prompt": theme });
+    let mut payload = json!({
+        "mode":  if seed.is_some() { "editing" } else { "write_full_song" },
+        "prompt": theme,
+    });
+    if let Some(seed) = seed {
+        payload["lyrics"] = json!(seed);
+    }
     let text = http
         .post(&url)
         .headers(auth_headers(key)?)

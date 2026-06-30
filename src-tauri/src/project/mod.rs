@@ -12,6 +12,7 @@ pub mod frame_extract;
 pub mod ledger;
 pub mod model;
 pub mod music_cover;
+pub mod music_visual_cover;
 pub mod pricing;
 pub mod speech_long;
 pub mod vcs;

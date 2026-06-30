@@ -84,6 +84,7 @@ stays reactive without polling:
 | `minimax://speech-progress` | `{ taskId, projectId, status }` (`SpeechProgressEvent`)       | `speech_long::poll_until_done` (long-form TTS); also `spawn_speech_progress` for fire-and-forget callers |
 | `minimax://usage-recorded`  | `UsageEntry`                                                | `ledger::record` — fired after every successful MiniMax generation; updates the header badge local-estimate and the Settings ledger table |
 | `minimax://token-remains`   | `TokenRemains`                                              | `commands::emit_remains` after each generation, plus the module-load `minimax_token_remains` query |
+| `minimax://job`             | `Job` (full payload — see [18](18-background-jobs.md))      | `jobs::Catalog` — every catalog mutation (status flip, progress tick, complete, fail, cancel). The webview mirrors the payload in `src/stores/jobs.ts` and renders it in the header bell. |
 
 ## Error propagation
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NoProject } from "@/components/no-project";
 import { useTranslation } from "react-i18next";
 import { convertFileSrc } from "@tauri-apps/api/core";
@@ -10,6 +10,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { useProjects } from "@/stores/projects";
+import { useJobs } from "@/stores/jobs";
 import { defaultVoice, synthesizeLine } from "@/lib/audio";
 import { afterSpeechSynthesis } from "@/lib/savepoints";
 import type { Asset, Project } from "@/lib/project";
@@ -79,9 +80,30 @@ function LineRow(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const audio = props.audioAssetId
-    ? props.project.assets.find((a) => a.id === props.audioAssetId)
-    : undefined;
+  // Reattach to a running speech job for this line, if any. The catalog
+  // uses the dialog line id as a free-form `extra` tag so the page can
+  // locate its job after navigation.
+  const liveSpeech = useJobs((s) => {
+    for (const id of s.order) {
+      const j = s.byId[id];
+      if (
+        j &&
+        j.kind === "speech" &&
+        j.refs.projectId === props.project.id &&
+        j.refs.extra?.["lineId"] === props.lineId &&
+        (j.status === "queued" || j.status === "running")
+      ) {
+        return j;
+      }
+    }
+    return null;
+  });
+  useEffect(() => {
+    if (liveSpeech) setBusy(true);
+  }, [liveSpeech]);
+
+  const audio = props.audioAssetId ? props.project.assets.find((a) => a.id === props.audioAssetId) : undefined;
+
 
   async function synthesize() {
     setBusy(true);
@@ -109,7 +131,7 @@ function LineRow(props: {
         },
       }));
       await persist();
-await afterSpeechSynthesis(props.project.id, props.sceneHeading, 1);
+      await afterSpeechSynthesis(props.project.id, props.sceneHeading, 1);
     } catch (err) {
       setError(errorMessage(err));
     } finally {

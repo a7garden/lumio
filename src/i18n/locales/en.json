@@ -61,15 +61,15 @@
     "pipelineLocked": "Open a project to begin"
   },
   "header": {
-    "tokenBadge": {
-      "remaining": "{{percent}}% left",
-      "estimating": "Estimating usage…",
-      "noKey": "No API key",
-      "tokenPlan": "Token Plan",
-      "windowLabel": "5h window: {{start}}–{{end}}",
-      "refresh": "Refresh balance",
-      "openSettings": "Open settings"
-    }
+    "remaining": "{{percent}}% left",
+    "estimating": "Estimating usage…",
+    "noKey": "No API key",
+    "tokenPlan": "Token Plan",
+    "windowLabel": "Window: {{start}}–{{end}}",
+    "ledgerSpent": "Local ledger total: ${{amount}}",
+    "quotaApiError": "Quota API: {{error}}",
+    "refresh": "Refresh balance",
+    "openSettings": "Open settings"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -191,6 +191,19 @@
       "emptyHint": "No projects yet — create one to begin.",
       "new": "New project",
       "manage": "Manage all projects"
+    }
+  },
+  "expand": {
+    "stage": {
+      "outline": "Outline",
+      "characters": "Characters",
+      "acts": "Scenes & Shots",
+      "music": "Music Brief"
+    },
+    "cancel": "Cancel",
+    "length": {
+      "short": "Short",
+      "feature": "Feature"
     }
   },
   "screenplay": {
@@ -477,20 +490,68 @@
     "instrumental": "Instrumental (no vocals)",
     "lyrics": {
       "draft": "Draft lyrics",
+      "refine": "Refine",
       "title": "Lyrics",
       "use": "Use these lyrics for the track"
     },
     "noProjectTitle": "Open a project",
     "noProjectDescription": "Create or open a project to generate its score.",
+    "compose": {
+      "scenePicker": "For scene",
+      "sceneWhole": "Whole film (theme / credits)",
+      "moodChips": "Mood",
+      "genreChips": "Genre / instrumentation",
+      "tempo": "Tempo (BPM)",
+      "promptHelp": "Auto-filled from your chips and scene — edit freely."
+    },
     "cover": {
-      "title": "Cover Art",
-      "description": "Generate cover art for your music track.",
-      "generate": "Generate cover",
-      "prompt": "Cover description",
-      "promptPlaceholder": "Describe the cover artwork style…",
-      "reference": "Music track",
-      "referencePlaceholder": "Pick a track to inspire the cover",
+      "title": "Re-style track",
+      "description": "Keep the melody and structure; change the mood or instrumentation.",
+      "generate": "Generate re-style",
+      "prompt": "New style",
+      "promptPlaceholder": "Reflective reprise — slower, solo piano…",
+      "reference": "Reference track",
+      "referencePlaceholder": "Pick a track to re-style",
       "noTrack": "No music track selected."
+    },
+    "tracks": {
+      "title": "Track library",
+      "empty": "Generate your first score above. Tracks will appear here.",
+      "noLyrics": "instrumental"
+    },
+    "chip": {
+      "mood": {
+        "tense": "Tense",
+        "melancholy": "Melancholy",
+        "uplifting": "Uplifting",
+        "mysterious": "Mysterious",
+        "romantic": "Romantic",
+        "epic": "Epic",
+        "playful": "Playful",
+        "dreamy": "Dreamy",
+        "dark": "Dark",
+        "hopeful": "Hopeful",
+        "ominous": "Ominous",
+        "serene": "Serene"
+      },
+      "genre": {
+        "orchestral": "Orchestral",
+        "piano": "Piano",
+        "synthwave": "Synthwave",
+        "lofi": "Lo-fi",
+        "rock": "Rock",
+        "jazz": "Jazz",
+        "electronic": "Electronic",
+        "ambient": "Ambient",
+        "acoustic": "Acoustic",
+        "cinematic": "Cinematic",
+        "choral": "Choral",
+        "world": "World"
+      }
+    },
+    "visualCover": {
+      "generate": "Generate cover",
+      "stylePlaceholder": "Album cover artwork style…"
     }
   },
   "timeline": {
@@ -559,6 +620,47 @@
     "restoring": "Restoring…",
     "restoreFailed": "Restore failed: {{error}}",
     "currentBadge": "Current"
+  },
+  "jobs": {
+    "kind": {
+      "video": "Generate shot",
+      "image": "Generate reference image",
+      "speech": "Synthesize speech",
+      "music": "Generate music",
+      "lyrics": "Draft lyrics",
+      "text": "Generate text",
+      "screenplay": "Expand screenplay",
+      "render": "Render film"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "action": {
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "view": "View",
+      "dismiss": "Dismiss",
+      "clearHistory": "Clear history"
+    },
+    "empty": {
+      "active": "Nothing running.",
+      "history": "No history yet."
+    },
+    "toast": {
+      "recovered": "Recovered {{count}} job(s) after restart",
+      "failedTitle": "Job failed"
+    }
+  },
+  "notification": {
+    "title": "Activity",
+    "tabs": {
+      "active": "Active",
+      "history": "History"
+    }
   },
   "common": {
     "cancel": "Cancel",

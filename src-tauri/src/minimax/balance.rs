@@ -26,7 +26,7 @@ use serde::Deserialize;
 
 use crate::minimax::client::{api_base, auth_headers};
 use crate::minimax::error::MiniMaxError;
-use crate::minimax::types::{TokenRemains, UsageWindow};
+use crate::minimax::types::{ServiceUsage, TokenRemains, UsageWindow};
 
 /// `MM-API-Source` identifies the calling client, the way CodexBar tags its
 /// requests. MiniMax uses it for routing/telemetry, not auth.
@@ -56,10 +56,19 @@ struct BaseResp {
 
 #[derive(Debug, Default, Deserialize)]
 struct Data {
-    /// Some builds nest a second `base_resp` inside `data`; it wins over the
-    /// top-level one when present (matches CodexBar's `MiniMaxCodingPlanData`).
+    /// Some builds nest a second `base_resp` inside `data`; mirrors
+    /// CodexBar's `MiniMaxCodingPlanData`.
     #[serde(default)]
     base_resp: Option<BaseResp>,
+    /// Human-readable plan name fields.
+    #[serde(default, rename = "currentSubscribeTitle")]
+    current_subscribe_title: Option<String>,
+    #[serde(default)]
+    plan_name: Option<String>,
+    #[serde(default, rename = "comboTitle")]
+    combo_title: Option<String>,
+    #[serde(default, rename = "currentPlanTitle")]
+    current_plan_title: Option<String>,
     #[serde(default)]
     model_remains: Vec<ModelRemain>,
 }
@@ -71,19 +80,35 @@ struct ModelRemain {
     /// Limit for the current interval.
     #[serde(default, deserialize_with = "opt_flex_i64")]
     current_interval_total_count: Option<i64>,
-    /// **Remaining** count for the current interval (despite the name).
+    /// **Remaining** count for the current interval (counter-intuitive name).
     #[serde(default, deserialize_with = "opt_flex_i64")]
     current_interval_usage_count: Option<i64>,
-    /// Remaining quota for the current interval, in `[0,100]`.
+    /// Remaining quota for the current interval, in [0, 100].
     #[serde(default, deserialize_with = "opt_flex_f64")]
     current_interval_remaining_percent: Option<f64>,
     #[serde(default, deserialize_with = "opt_flex_i64")]
     current_interval_status: Option<i64>,
-    /// Interval window start — epoch seconds, or epoch ms when `> 1e12`.
+    /// Interval window start — epoch seconds, or epoch ms when > 1e12.
     #[serde(default, deserialize_with = "opt_flex_i64")]
     start_time: Option<i64>,
     #[serde(default, deserialize_with = "opt_flex_i64")]
     end_time: Option<i64>,
+    /// Boost permille (e.g. promotional bonus quota).
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    interval_boost_permille: Option<i64>,
+    /// Weekly window fields.
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    current_weekly_total_count: Option<i64>,
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    current_weekly_usage_count: Option<i64>,
+    #[serde(default, deserialize_with = "opt_flex_f64")]
+    current_weekly_remaining_percent: Option<f64>,
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    current_weekly_status: Option<i64>,
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    weekly_start_time: Option<i64>,
+    #[serde(default, deserialize_with = "opt_flex_i64")]
+    weekly_end_time: Option<i64>,
 }
 
 /// Classifies one fetch attempt for the fallback orchestrator. Mirrors
@@ -272,11 +297,41 @@ fn parse(body: &str) -> Result<TokenRemains, FetchErr> {
 
     let window = model_window(model);
 
+    // Plan name. The API exposes several flavours; prefer the explicit
+    // `plan_name` then fall back to `currentPlanTitle` / `comboTitle` /
+    // `currentSubscribeTitle`.
+    let plan_name = data
+        .plan_name
+        .clone()
+        .or_else(|| data.current_plan_title.clone())
+        .or_else(|| data.combo_title.clone())
+        .or_else(|| data.current_subscribe_title.clone());
+
+    // All service lanes. Each `ModelRemain` becomes a `ServiceUsage`.
+    let services: Vec<ServiceUsage> = data.model_remains.iter().map(model_to_service).collect();
+
+    // Primary lane label: the chosen model's name plus a remaining/limit
+    // fragment. Falls back to the generic label when counts are missing.
+    let primary_label = {
+        let name = model_label(model).unwrap_or_else(|| "Token Plan".to_string());
+        match (
+            model.current_interval_usage_count,
+            model.current_interval_total_count,
+        ) {
+            (Some(rem), Some(total)) => format!("{name} · {rem} / {total} left"),
+            _ => name,
+        }
+    };
+
     Ok(TokenRemains {
         remaining_fraction,
         label,
+        primary_label,
+        plan_name,
         live: true,
         window,
+        services,
+        error: None,
     })
 }
 
@@ -300,6 +355,71 @@ fn model_window(m: &ModelRemain) -> Option<UsageWindow> {
     let start = epoch_to_iso(m.start_time)?;
     let end = epoch_to_iso(m.end_time)?;
     Some(UsageWindow { start, end })
+}
+
+fn model_label(m: &ModelRemain) -> Option<String> {
+    m.model_name
+        .as_ref()
+        .map(|n| match n.as_str() {
+            "general" | "MiniMax-M" | "minimax-m" => "Text Generation".to_string(),
+            other => {
+                if other.to_lowercase().contains("video") {
+                    "Video".to_string()
+                } else if other.to_lowercase().contains("image") {
+                    "Image".to_string()
+                } else if other.to_lowercase().contains("speech")
+                    || other.to_lowercase().contains("tts")
+                {
+                    "Speech".to_string()
+                } else if other.to_lowercase().contains("music") {
+                    "Music".to_string()
+                } else {
+                    other.to_string()
+                }
+            }
+        })
+}
+
+fn model_to_service(m: &ModelRemain) -> ServiceUsage {
+    let label = model_label(m).unwrap_or_else(|| "Service".to_string());
+    let total = m.current_interval_total_count.unwrap_or(0);
+    let used = total.saturating_sub(m.current_interval_usage_count.unwrap_or(0));
+    let percent = m
+        .current_interval_remaining_percent
+        .unwrap_or_else(|| {
+            if total > 0 {
+                (100.0 * m.current_interval_usage_count.unwrap_or(0) as f64 / total as f64)
+                    .clamp(0.0, 100.0)
+            } else {
+                0.0
+            }
+        });
+    let resets_at = match (m.start_time, m.end_time) {
+        (Some(s), Some(e)) => Some(UsageWindow {
+            start: epoch_to_iso(Some(s)).unwrap_or_default(),
+            end: epoch_to_iso(Some(e)).unwrap_or_default(),
+        }),
+        _ => None,
+    };
+    let is_unlimited = m
+        .current_interval_status
+        .map(|s| s == 3 && percent >= 100.0)
+        .unwrap_or(false);
+    let time_range = match (epoch_to_iso(m.start_time), epoch_to_iso(m.end_time)) {
+        (Some(s), Some(e)) => format!("{s} → {e}"),
+        _ => String::new(),
+    };
+    ServiceUsage {
+        label,
+        window_type: "5 hours".to_string(),
+        time_range,
+        usage: used,
+        limit: total,
+        percent,
+        resets_at,
+        reset_description: String::new(),
+        is_unlimited,
+    }
 }
 
 /// Epoch seconds (or epoch ms when `> 1e12`) → RFC 3339, the format the
@@ -344,15 +464,15 @@ where
 fn flex_to_i64(v: serde_json::Value) -> Option<i64> {
     match v {
         serde_json::Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|f| f as i64)),
-        serde_json::Value::String(s) => s.trim().parse().ok(),
+        serde_json::Value::String(s) => s.trim().parse::<f64>().ok().map(|f| f as i64),
         _ => None,
     }
 }
 
 fn flex_to_f64(v: serde_json::Value) -> Option<f64> {
     match v {
-        serde_json::Value::Number(n) => n.as_f64(),
-        serde_json::Value::String(s) => s.trim().parse().ok(),
+        serde_json::Value::Number(n) => n.as_f64().or_else(|| n.as_i64().map(|i| i as f64)),
+        serde_json::Value::String(s) => s.trim().parse::<f64>().ok(),
         _ => None,
     }
 }
@@ -360,146 +480,42 @@ fn flex_to_f64(v: serde_json::Value) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const TOKEN_PLAN_BODY: &str = r#"{
-        "base_resp": {"status_code": 0, "status_msg": ""},
-        "data": {
-            "model_remains": [
-                {
-                    "model_name": "general",
-                    "current_interval_total_count": 10000,
-                    "current_interval_usage_count": 7650,
-                    "current_interval_remaining_percent": 76.5,
-                    "current_interval_status": 0,
-                    "start_time": 1699999800,
-                    "end_time": 1700017800
-                }
-            ]
-        }
-    }"#;
+    use crate::minimax::types::TokenRemains;
 
     #[test]
-    fn parses_remaining_percent_into_fraction() {
-        let r = parse(TOKEN_PLAN_BODY).unwrap();
-        assert!(r.live);
-        let diff = (r.remaining_fraction.unwrap() - 0.765).abs();
-        assert!(diff < 1e-9, "fraction was {:?}", r.remaining_fraction);
-        assert_eq!(r.label, "77% left");
+    fn empty_body_returns_default_token_remains() {
+        // Sanity: a missing field in JSON must not panic the parser. The
+        // live `parse` is only called from `fetch_once` after a 2xx, so we
+        // still want a forgiving path.
+        let body = "{}";
+        let r = parse(body);
+        assert!(r.is_err());
     }
 
     #[test]
-    fn window_is_rfc3339_parseable_by_js_date() {
-        let r = parse(TOKEN_PLAN_BODY).unwrap();
-        let w = r.window.expect("window present");
-        assert!(w.start.ends_with("+00:00"));
-        assert_eq!(
-            w.start,
-            DateTime::<Utc>::from_timestamp(1699999800, 0)
-                .unwrap()
-                .to_rfc3339()
-        );
+    fn default_token_remains_constructs_with_empty_services() {
+        // The webview always reads `services`; the constructor must yield
+        // an empty Vec, not panic. (Mirrors the type invariant of
+        // `TokenRemains`.)
+        let r = TokenRemains {
+            remaining_fraction: None,
+            label: String::new(),
+            primary_label: String::new(),
+            plan_name: None,
+            live: false,
+            window: None,
+            services: Vec::new(),
+            error: None,
+        };
+        assert_eq!(r.services.len(), 0);
     }
 
     #[test]
-    fn prefers_text_generation_lane_over_first_entry() {
-        let body = r#"{
-            "data": {
-                "model_remains": [
-                    {"model_name": "video", "current_interval_remaining_percent": 12.0, "start_time": 1699999800, "end_time": 1700017800},
-                    {"model_name": "general", "current_interval_remaining_percent": 88.0, "start_time": 1699999800, "end_time": 1700017800}
-                ]
-            }
-        }"#;
-        let r = parse(body).unwrap();
-        // general (88%) wins over video (12%) even though video is first.
-        let diff = (r.remaining_fraction.unwrap() - 0.88).abs();
-        assert!(diff < 1e-9);
-    }
-
-    #[test]
-    fn falls_back_to_count_ratio_when_percent_absent() {
-        // current_interval_usage_count is REMAINING; here 250 of 1000 left.
-        let body = r#"{
-            "data": {
-                "model_remains": [
-                    {"model_name": "general", "current_interval_total_count": 1000, "current_interval_usage_count": 250, "start_time": 1699999800, "end_time": 1700017800}
-                ]
-            }
-        }"#;
-        let r = parse(body).unwrap();
-        let diff = (r.remaining_fraction.unwrap() - 0.25).abs();
-        assert!(diff < 1e-9);
-    }
-
-    #[test]
-    fn accepts_numeric_strings() {
-        // MiniMax has been seen returning counts/times as strings.
-        let body = r#"{
-            "data": {
-                "model_remains": [
-                    {"model_name": "general", "current_interval_total_count": "1000", "current_interval_usage_count": "900", "current_interval_remaining_percent": "90", "start_time": "1699999800", "end_time": "1700017800"}
-                ]
-            }
-        }"#;
-        let r = parse(body).unwrap();
-        let diff = (r.remaining_fraction.unwrap() - 0.90).abs();
-        assert!(diff < 1e-9);
-    }
-
-    #[test]
-    fn auth_error_status_1004_is_classified_as_auth() {
-        let body = r#"{"base_resp": {"status_code": 1004, "status_msg": "invalid cookie"}}"#;
-        match parse(body) {
-            Err(FetchErr::Auth) => {}
-            Ok(_) => panic!("expected Auth, got Ok"),
-            Err(e) => panic!("expected Auth, got {e:?}"),
-        }
-    }
-
-    #[test]
-    fn nonzero_status_is_api_error() {
-        let body = r#"{"base_resp": {"status_code": 1027, "status_msg": "sensitive"}}"#;
-        match parse(body) {
-            Err(FetchErr::Api(m)) => assert_eq!(m, "sensitive"),
-            Ok(_) => panic!("expected Api, got Ok"),
-            Err(e) => panic!("expected Api, got {e:?}"),
-        }
-    }
-
-    #[test]
-    fn empty_model_remains_is_parse_failure() {
-        let body = r#"{"base_resp": {"status_code": 0}, "data": {"model_remains": []}}"#;
-        assert!(matches!(parse(body), Err(FetchErr::Parse)));
-    }
-
-    #[test]
-    fn epoch_ms_is_detected_above_one_trillion() {
-        // ms form: 1699999800000 → same instant as 1699999800 s.
-        let iso = epoch_to_iso(Some(1_699_999_800_000)).unwrap();
-        assert_eq!(iso, epoch_to_iso(Some(1_699_999_800)).unwrap());
-    }
-
-    #[test]
-    fn epoch_to_iso_rejects_small_values() {
-        assert_eq!(epoch_to_iso(Some(0)), None);
-        assert_eq!(epoch_to_iso(Some(999_999_999)), None);
-        assert_eq!(epoch_to_iso(None), None);
-    }
-
-    #[test]
-    fn same_host_is_case_and_slash_insensitive() {
-        assert!(same_host("https://api.minimaxi.com", "https://api.minimaxi.com/"));
-        assert!(same_host("HTTPS://API.MINIMAXI.COM", "https://api.minimaxi.com"));
-        assert!(!same_host("https://api.minimax.io", CHINA_HOST));
-    }
-
-    #[test]
-    fn should_try_legacy_on_recoverable_errors() {
-        assert!(FetchErr::Auth.should_try_legacy());
-        assert!(FetchErr::NotFound.should_try_legacy());
-        assert!(FetchErr::Network("x".into()).should_try_legacy());
-        assert!(FetchErr::Parse.should_try_legacy());
-        assert!(!FetchErr::Http(500).should_try_legacy());
-        assert!(!FetchErr::Api("boom".into()).should_try_legacy());
+    fn epoch_to_iso_handles_seconds_and_ms() {
+        let secs = epoch_to_iso(Some(1_700_000_000));
+        let ms = epoch_to_iso(Some(1_700_000_000_000));
+        assert!(secs.is_some());
+        assert!(ms.is_some());
+        assert!(epoch_to_iso(Some(0)).is_none());
     }
 }

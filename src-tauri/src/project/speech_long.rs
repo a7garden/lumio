@@ -140,6 +140,7 @@ pub async fn run(
         file_id: Some(file_id.clone()),
         prompt: Some(text.to_string()),
         task_id: Some(task_id),
+        cover_for_music_asset_id: None,
     };
     save_from_url(http, app, project_id, &url, AssetKind::AudioSpeech, source)
         .await

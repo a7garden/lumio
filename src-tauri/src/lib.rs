@@ -1,15 +1,16 @@
 //! Lumio application bootstrap.
 //!
-//! Wires Tauri plugins, builds the shared [`AppState`], and registers every
-//! `#[tauri::command]` exposed to the webview. The webview never talks to
-//! MiniMax directly — every call is routed through the commands in
-//! [`commands`], which in turn use the [`minimax`] client. See
-//! `docs/02-integration-boundary.md`.
-// Foundation modules define the full API surface from the design docs; some
-// are not yet wired to commands and would otherwise warn as dead code.
+//! Wires Tauri plugins, builds the shared [`AppState`] and the background
+//! [`jobs::Catalog`], and registers every `#[tauri::command]` exposed to the
+//! webview. The webview never talks to MiniMax directly — every call is
+//! routed through the commands in [`commands`], which in turn use the
+//! [`minimax`] client. See `docs/02-integration-boundary.md`.
+//! Foundation modules define the full API surface from the design docs; some
+//! are not yet wired to commands and would otherwise warn as dead code.
 #![allow(dead_code)]
 
 mod commands;
+mod jobs;
 mod minimax;
 mod project;
 mod render;
@@ -39,6 +40,11 @@ pub fn run() {
             // before setup.
             let base = app.path().app_data_dir()?;
             app.manage(AppState::new(base.join("lumio").join("secrets.toml")));
+            // Background-jobs catalog (docs/18). Loads $APPDATA/lumio/jobs.json
+            // and downgrades any `running`/`queued` jobs to `cancelled`
+            // ("app restarted") since the in-process worker that owned them is
+            // gone. New generations register fresh jobs on the way out.
+            app.manage(jobs::Catalog::bootstrap(app.handle().clone()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -73,6 +79,7 @@ pub fn run() {
             commands::voice_design,
             commands::speech_synthesize_async,
             commands::music_cover,
+            commands::music_visual_cover,
             commands::ledger_get,
             commands::presets_get,
             commands::presets_set,
@@ -81,6 +88,17 @@ pub fn run() {
             commands::savepoint_log,
             commands::restore_savepoint,
             commands::render_job_record,
+            // Background-jobs catalog (docs/18).
+            commands::jobs_list,
+            commands::jobs_active,
+            commands::jobs_cancel,
+            commands::jobs_dismiss,
+            commands::jobs_clear_history,
+            commands::jobs_register,
+            commands::jobs_progress,
+            commands::jobs_complete,
+            commands::jobs_fail,
+            commands::write_partial,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Lumio");

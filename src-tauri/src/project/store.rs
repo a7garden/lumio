@@ -460,6 +460,7 @@ mod tests {
                 cost_usd: None,
                 currency: None,
                 mini_max_file_id: None,
+                name: None,
                 source: AssetSource::default(),
                 created_at: "2026-01-01T00:00:00Z".into(),
             }],

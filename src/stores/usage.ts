@@ -31,7 +31,7 @@ interface UsageState {
   resetLedger: () => void;
 }
 
-const initial: TokenRemains = { remainingFraction: null, label: "", live: false };
+const initial: TokenRemains = { remainingFraction: null, label: "", primaryLabel: "", planName: null, live: false, services: [], error: undefined };
 
 export const useUsage = create<UsageState>((set) => ({
   hasApiKey: false,
