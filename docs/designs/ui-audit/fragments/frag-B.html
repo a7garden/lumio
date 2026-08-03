@@ -1,0 +1,996 @@
+<section class="screen" id="screen-06">
+  <div class="screen-head">
+    <div class="num">06</div>
+    <div>
+      <h3>Shots</h3>
+      <div class="sub">스크린플레이의 각 샷당 비디오 클립 생성. 24-48 shot card stack.</div>
+    </div>
+    <div class="route">src/routes/shots.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>샷 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div><h1 class="mh1">샷</h1><div style="font-size:10px;color:#8a83a3">각 샷의 비디오 클립을 생성하세요 · 24 shot · 7 완료</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div class="mrow" style="font-size:11px"><b>SCENE 1 · 공원</b> <span class="mbadge s">#1 와이드</span> <span class="mbadge">i2v</span></div>
+                  <span class="mbadge s">완료</span>
+                </div>
+                <div class="mdiv"></div>
+                <div style="padding:8px 10px;display:grid;grid-template-columns:1fr 2fr;gap:8px">
+                  <div>
+                    <div style="font-size:9px;color:#8a83a3;margin-bottom:2px">키프레임</div>
+                    <div style="height:80px;background:linear-gradient(135deg,#1a1530,#5b39d1);border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:18px">▶</div>
+                    <div style="font-size:9px;color:#8a83a3;margin-top:4px">이전 샷에서 추출</div>
+                  </div>
+                  <div>
+                    <textarea class="minp" style="min-height:60px;font-size:10px">공원 벤치에 앉아 있는 여성, 슬픔에 잠긴 표정, 카메라 천천히 줌인, 시네마틱 필름 그레인</textarea>
+                    <div class="mdiv"></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:6px">
+                      <span>mode: <b>i2v</b></span><span>·</span>
+                      <span>duration: <b>6s</b></span><span>·</span>
+                      <span>res: <b>1080P</b></span><span>·</span>
+                      <span>chain: <b>i2v</b></span>
+                    </div>
+                    <div class="mdiv"></div>
+                    <div class="mrow" style="gap:4px;justify-content:flex-end">
+                      <a class="mbtn ghost sm">✎ 편집</a>
+                      <a class="mbtn out sm">↻ 재생성</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div class="mrow" style="font-size:11px"><b>SCENE 1 · 공원</b> <span class="mbadge w">#2 미디엄</span> <span class="mbadge">i2v</span></div>
+                  <span class="mbadge w">생성 중 60%</span>
+                </div>
+                <div class="mdiv"></div>
+                <div style="padding:8px 10px;display:grid;grid-template-columns:1fr 2fr;gap:8px">
+                  <div>
+                    <div style="font-size:9px;color:#8a83a3;margin-bottom:2px">키프레임</div>
+                    <div style="height:80px;background:linear-gradient(135deg,#5b39d1,#c98a17);border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:14px">● ● ●</div>
+                    <div style="font-size:9px;color:#5b39d1;margin-top:4px">모델 처리 중</div>
+                  </div>
+                  <div>
+                    <textarea class="minp" style="min-height:60px;font-size:10px">두 인물이 마주 보는 미디엄 샷, 따뜻한 오후 햇살, 친밀한 분위기</textarea>
+                    <div class="mdiv"></div>
+                    <div class="mbar"><div style="width:60%;background:#5b39d1"></div></div>
+                    <div style="font-size:9px;color:#5b39d1;margin-top:4px">잠시만 기다려 주세요 (~30s)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px;border-left:3px solid #c43b2e">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div class="mrow" style="font-size:11px"><b>SCENE 2 · 카페</b> <span class="mbadge d">#4 미디엄</span></div>
+                  <span class="mbadge d">실패</span>
+                </div>
+                <div style="padding:8px 10px;font-size:10px;color:#c43b2e">⚠ i2v 모델 응답 시간 초과 (30s). 네트워크 또는 API 한도 문제일 수 있음. <a class="mbtn des sm" style="margin-left:8px">↻ 재시도</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div class="mrow" style="font-size:11px;color:#8a83a3"><b>SCENE 3 · 거리</b> <span class="mbadge">#7 와이드</span></div>
+                  <span class="mbadge">초안</span>
+                </div>
+                <div style="padding:8px 10px"><a class="mbtn out sm">+ 첫 클립 생성</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:90px; right:18px" data-n="1" title="24개 shot이 1열 stack. 스크롤 5-6 viewport, 실패한 샷을 찾으려면 끝까지 스크롤"></span>
+        <span class="pin m" style="top:280px; right:18px" data-n="2" title="ShotCard의 status가 'w' badge로만 표시 — 어떤 단계(queued/generating/downloading)인지 사용자가 모름"></span>
+        <span class="pin m" style="top:180px; right:18px" data-n="3" title="shot prompt textarea가 매번 default로 buildShotPrompt(shot) 재계산 — 사용자 편집과 충돌 가능 (line 220)"></span>
+        <span class="pin" style="bottom:60px; right:18px" data-n="4" title="실패 카드의 재시도 버튼이 '↻ 재시도' 1개 — 같은 모델 재시도 / 다른 모델 / 시점 변경 옵션 없음"></span>
+        <span class="pin l" style="top:300px; right:18px" data-n="5" title="chain 결정 (i2v/fl2v)이 백그라운드에서 자동 — UI에 '이전 샷과 어떻게 연결되는지' 표시 없음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>샷 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <!-- 상단 진행률 + 필터 -->
+              <div class="mcard" style="padding:10px 12px;background:linear-gradient(90deg,#ede5fb,#fff);border:1px solid #5b39d1">
+                <div class="mrow bet">
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:#5b39d1">7/24 샷 완료 · 1 실패 · 1 진행중</div>
+                    <div class="mbar" style="margin-top:4px;width:240px"><div style="width:29%;background:#2f9e51"></div><div style="width:4%;background:#5b39d1"></div><div style="width:8%;background:#c43b2e"></div><div style="width:59%;background:#f3f1f9"></div></div>
+                  </div>
+                  <div class="mrow" style="gap:4px">
+                    <span class="mtag act">전체 24</span>
+                    <span class="mtag">실패 1</span>
+                    <span class="mtag">진행 1</span>
+                    <span class="mtag">대기 15</span>
+                    <a class="mbtn sm">+ 일괄 생성 (대기 15)</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 좌측 씬 인덱스 + 우측 카드 그리드 2열 -->
+              <div style="margin-top:12px;display:grid;grid-template-columns:120px 1fr;gap:10px">
+                <div style="background:#f7f6fb;border-radius:8px;padding:6px;font-size:9px;align-self:start">
+                  <div style="font-weight:700;margin-bottom:2px;padding:3px 4px;background:#fff;border-radius:4px">SCENE 1</div>
+                  <div style="padding:3px 4px;color:#8a83a3">SCENE 2 · 1실패</div>
+                  <div style="padding:3px 4px;color:#8a83a3">SCENE 3</div>
+                  <div style="padding:3px 4px;color:#8a83a3">SCENE 4</div>
+                  <div style="padding:3px 4px;color:#8a83a3">SCENE 5</div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div class="mcard" style="padding:8px;border-left:3px solid #2f9e51">
+                    <div class="mrow bet" style="font-size:10px"><b>#1 와이드</b><span class="mbadge s">완료</span></div>
+                    <div style="height:54px;background:linear-gradient(135deg,#1a1530,#5b39d1);border-radius:4px;margin-top:4px;position:relative;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:14px">▶</div>
+                    <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s · 1080P</div>
+                    <div class="mdiv"></div>
+                    <div class="mrow bet" style="font-size:9px"><span style="color:#5b39d1">⛓ 이전 샷 연결</span><a class="mbtn ghost sm">⋯</a></div>
+                  </div>
+                  <div class="mcard" style="padding:8px;border-left:3px solid #5b39d1">
+                    <div class="mrow bet" style="font-size:10px"><b>#2 미디엄</b><span class="mbadge p">생성중 60%</span></div>
+                    <div style="height:54px;background:linear-gradient(135deg,#5b39d1,#c98a17);border-radius:4px;margin-top:4px;position:relative;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:12px">●●●</div>
+                    <div class="mbar" style="margin-top:4px"><div style="width:60%;background:#5b39d1"></div></div>
+                    <div style="font-size:9px;color:#5b39d1;margin-top:2px">~30s</div>
+                  </div>
+                  <div class="mcard" style="padding:8px;border-left:3px solid #c43b2e">
+                    <div class="mrow bet" style="font-size:10px"><b>#4 미디엄</b><span class="mbadge d">실패</span></div>
+                    <div style="font-size:9px;color:#c43b2e;margin-top:4px">⚠ i2v 응답 시간 초과</div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn des sm" style="font-size:9px">↻ 재시도</a>
+                      <a class="mbtn out sm" style="font-size:9px">모델 변경</a>
+                    </div>
+                  </div>
+                  <div class="mcard" style="padding:8px;border:1px dashed #d8d3ea">
+                    <div class="mrow bet" style="font-size:10px;color:#8a83a3"><b>#7 와이드</b><span class="mbadge">초안</span></div>
+                    <div style="height:54px;border:1px dashed #d8d3ea;border-radius:4px;margin-top:4px;display:flex;align-items:center;justify-content:center;color:#8a83a3;font-size:18px">+</div>
+                    <a class="mbtn out sm" style="margin-top:4px;width:100%">첫 클립 생성</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 2 · M 2 · L 1)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>24-48개 shot이 단일 column 1열 stack — 5-6 viewport 스크롤, 실패한 샷을 찾으려면 끝까지.</b> ShotVideoCard가 ~280-450줄로 매우 거대하고, 모두 `mt-6 flex flex-col gap-3`로 세로 누적됩니다. status가 5종(ready/generating/queued/failed/draft)인데 한 곳에 grouping 되어 있지 않습니다. <span class="cite">src/routes/shots.tsx:205-211 (shots.map), 216-460 (ShotVideoCard 280+ lines)</span></div></li>
+      <li class="h"><span class="b">H</span><div class="bd"><b>실패한 샷에 "재시도 옵션"이 단일 — 모델 변경/시점 변경 등 대안 없음.</b> `<Button onClick={generate}>`만 호출되어 같은 prompt/model로 다시 시도. 사용자가 "다른 모델" 또는 "다른 chain"을 시도하려면 코드를 수정해야 합니다. <span class="cite">src/routes/shots.tsx:252-287 (generate function), error handler at 282-286 patches status:failed but no model-switch path</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>shot status badge가 "완료/생성중/실패/대기" 단순 텍스트 — 어떤 단계(queued/downloading/processing)인지 사용자가 모름.</b> `status: "generating"`만 표시하고, 실제로는 `shot.taskId`로 backend의 `Preparing/Queueing/Processing` 이벤트를 받지만 UI에는 통합되지 않았습니다. <span class="cite">src/routes/shots.tsx:109-121 (map_video_status collapses 5 backend events into 4)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>prompt textarea가 매번 default로 buildShotPrompt(shot) 재계산 — 사용자 편집과 충돌.</b> `useState(shot.prompt || buildShotPrompt(shot))`로 마운트 시 1회만 평가되지만, `shot.prompt`가 비어있을 때 자동 빌드된 텍스트가 표시되어 사용자가 "내가 쓴 것인지 자동 생성인지" 헷갈립니다. <span class="cite">src/routes/shots.tsx:220 (initial state)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>chain 결정 (none/i2v/fl2v)이 백그라운드에서 자동 — UI에 "이전 샷과 어떻게 연결되는지" 표시 없음.</b> `effectiveMode(shot, { prevShot, sceneEnvSeedAssetId })`이 자동 결정하지만, 사용자는 "이 샷이 이전 샷의 마지막 프레임에서 시작"인지 "독립적인 t2v"인지 모릅니다. <span class="cite">src/routes/shots.tsx:230-233 (effectiveMode), 56-57 (CHAINS constant)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>2열 <b>샷 카드 그리드</b> + 좌측 씬 인덱스 패널, 4-5 viewport → 1-2 viewport로 압축.</li>
+      <li>실패 카드에 <b>"모델 변경" / "chain 변경"</b> 옵션 — 같은 prompt 유지하면서 다른 모델/연결로 재시도.</li>
+      <li>상단 <b>"일괄 생성 (대기 15)"</b> CTA + 진행률 progress bar + 필터 chip (전체/실패/진행/대기).</li>
+      <li>각 카드에 <b>chain 인디케이터</b> ("⛓ 이전 샷 연결" / "독립") 명시.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-07">
+  <div class="screen-head">
+    <div class="num">07</div>
+    <div>
+      <h3>Voices</h3>
+      <div class="sub">각 대사 라인 보이스 합성. 한 줄에 한 대사 카드.</div>
+    </div>
+    <div class="route">src/routes/voices.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it act"><div class="ic"></div>보이스 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div><h1 class="mh1">보이스</h1><div style="font-size:10px;color:#8a83a3">각 대사 라인의 음성을 합성하세요 · 48 line</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div style="padding:8px 12px;display:flex;align-items:center;gap:10px">
+                  <div style="flex:1;min-width:0">
+                    <div class="mrow" style="font-size:10px">
+                      <span class="mbadge p" style="font-family:ui-monospace,monospace">char-a1b2c3d4</span>
+                      <span style="color:#8a83a3">(차분히)</span>
+                      <span class="mbadge" style="color:#8a83a3">SCENE 1 · 공원 · 낮</span>
+                    </div>
+                    <div style="font-size:11px;margin-top:2px;color:#1a1530">안녕, 오래 기다렸어? 산책 나온 거 아니었지?</div>
+                  </div>
+                  <audio controls style="height:24px;width:180px"></audio>
+                  <a class="mbtn out sm">↻ 재생성</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px">
+                <div style="padding:8px 12px;display:flex;align-items:center;gap:10px">
+                  <div style="flex:1;min-width:0">
+                    <div class="mrow" style="font-size:10px">
+                      <span class="mbadge p" style="font-family:ui-monospace,monospace">char-b2c3d4e5</span>
+                      <span style="color:#8a83a3">(미소)</span>
+                      <span class="mbadge" style="color:#8a83a3">SCENE 1 · 공원 · 낮</span>
+                    </div>
+                    <div style="font-size:11px;margin-top:2px;color:#1a1530">10분 정도. 괜찮아, 이 벤치 따뜻해.</div>
+                  </div>
+                  <audio controls style="height:24px;width:180px"></audio>
+                  <a class="mbtn out sm">↻ 재생성</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px;border-left:3px solid #c98a17">
+                <div style="padding:8px 12px;display:flex;align-items:center;gap:10px">
+                  <div style="flex:1;min-width:0">
+                    <div class="mrow" style="font-size:10px">
+                      <span class="mbadge p" style="font-family:ui-monospace,monospace">char-a1b2c3d4</span>
+                      <span class="mbadge" style="color:#8a83a3">SCENE 2 · 카페</span>
+                    </div>
+                    <div style="font-size:11px;margin-top:2px;color:#1a1530">이제 말해줘. 무슨 일이 있었던 거야?</div>
+                  </div>
+                  <a class="mbtn sm">▶ 음성 합성</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px">
+                <div style="padding:8px 12px;display:flex;align-items:center;gap:10px">
+                  <div style="flex:1;min-width:0">
+                    <div class="mrow" style="font-size:10px">
+                      <span class="mbadge p" style="font-family:ui-monospace,monospace">char-c3d4e5f6</span>
+                      <span class="mbadge" style="color:#8a83a3">SCENE 3 · 거리</span>
+                    </div>
+                    <div style="font-size:11px;margin-top:2px;color:#1a1530">이쪽이에요. 조심히 오르세요.</div>
+                  </div>
+                  <a class="mbtn sm">▶ 음성 합성</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:90px; right:18px" data-n="1" title="캐릭터명이 monospace raw id (char-a1b2c3d4) — 사용자가 누가 말하는지 모름"></span>
+        <span class="pin m" style="top:280px; right:18px" data-n="2" title="scene heading badge가 옅은 회색 — '어느 장면의 대사인지' 시각적 단서 약함"></span>
+        <span class="pin m" style="top:80px; right:18px" data-n="3" title="캐릭터별 그룹핑 없음 — 48 라인이 씬별로만 묶여있고, 캐릭터별로 모이면 좋을 텐데"></span>
+        <span class="pin" style="top:260px; right:18px" data-n="4" title="합성 버튼에 '재생성' vs '최초 합성' 구분 — 사용자가 지금 새로 만드는지 다시 만드는지 모호"></span>
+        <span class="pin l" style="top:300px; right:18px" data-n="5" title="대사 텍스트가 1줄 line-clamp 없음 — '이 벤치 따뜻해...' 같은 경우 카드 height가 들쭉날쭉"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it act"><div class="ic"></div>보이스 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mcard" style="padding:10px 12px;background:linear-gradient(90deg,#ede5fb,#fff);border:1px solid #5b39d1">
+                <div class="mrow bet">
+                  <div><div style="font-size:11px;font-weight:700;color:#5b39d1">5/48 라인 합성 완료</div><div style="font-size:10px;color:#4f4866">캐릭터 3명 · 씬 12개</div></div>
+                  <div class="mrow" style="gap:4px">
+                    <span class="mtag act">캐릭터별</span>
+                    <span class="mtag">씬별</span>
+                    <span class="mtag">미합성 43</span>
+                    <a class="mbtn sm">+ 일괄 합성 (43)</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 캐릭터별 그룹핑 -->
+              <div class="mcard" style="margin-top:10px">
+                <div class="mrow bet" style="padding:6px 10px;font-size:11px">
+                  <div class="mrow"><div style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#5b39d1,#c98a17)"></div><b>은색</b> <span class="mbadge s">2/3</span></div>
+                  <a class="mbtn ghost sm" style="font-size:9px">모두 합성</a>
+                </div>
+                <div style="padding:6px 10px;border-top:1px solid #e3e0ee;display:flex;align-items:center;gap:8px">
+                  <span class="mbadge" style="color:#8a83a3;font-size:9px">S1</span>
+                  <div style="flex:1;font-size:11px;line-height:1.4">안녕, 오래 기다렸어? 산책 나온 거 아니었지?</div>
+                  <audio controls style="height:22px;width:160px"></audio>
+                  <a class="mbtn out sm" style="font-size:9px">↻</a>
+                </div>
+                <div style="padding:6px 10px;border-top:1px solid #e3e0ee;display:flex;align-items:center;gap:8px">
+                  <span class="mbadge" style="color:#8a83a3;font-size:9px">S2</span>
+                  <div style="flex:1;font-size:11px;line-height:1.4">이제 말해줘. 무슨 일이 있었던 거야?</div>
+                  <a class="mbtn sm" style="font-size:9px">▶ 합성</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mrow bet" style="padding:6px 10px;font-size:11px">
+                  <div class="mrow"><div style="width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,#c43b2e,#2f9e51)"></div><b>빨강</b> <span class="mbadge s">1/2</span></div>
+                  <a class="mbtn ghost sm" style="font-size:9px">모두 합성</a>
+                </div>
+                <div style="padding:6px 10px;border-top:1px solid #e3e0ee;display:flex;align-items:center;gap:8px">
+                  <span class="mbadge" style="color:#8a83a3;font-size:9px">S1</span>
+                  <div style="flex:1;font-size:11px;line-height:1.4">10분 정도. 괜찮아, 이 벤치 따뜻해.</div>
+                  <audio controls style="height:22px;width:160px"></audio>
+                  <a class="mbtn out sm" style="font-size:9px">↻</a>
+                </div>
+                <div style="padding:6px 10px;border-top:1px solid #e3e0ee;display:flex;align-items:center;gap:8px">
+                  <span class="mbadge" style="color:#8a83a3;font-size:9px">S3</span>
+                  <div style="flex:1;font-size:11px;line-height:1.4">조심히 타. 이 길은 좀 미끄러워.</div>
+                  <a class="mbtn sm" style="font-size:9px">▶ 합성</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>캐릭터명이 monospace raw id (char-a1b2c3d4)로 표시 — 사용자가 누가 말하는지 모름.</b> `<span class="text-sm font-medium text-primary">{props.characterId}</span>` (line 147)이 그냥 ID를 출력합니다. 캐릭터의 display name을 lookup하는 로직 부재. <span class="cite">src/routes/voices.tsx:147 (characterId rendered as-is), props at 71</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>캐릭터별/씬별 그룹핑 부재 — 48 라인이 한 줄에 쭉, 비슷한 캐릭터의 대사를 모아듣기 어려움.</b> 5개 chip/filter가 없어, 12개 씬 × 4명 캐릭터의 대사를 한 명씩 모아듣거나 한 씬의 흐름을 따라듣기 위해 수동 스크롤. <span class="cite">src/routes/voices.tsx:49-62 (lines.map, no groupBy)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>scene heading badge가 옅은 회색(variant=outline) — 어느 장면의 대사인지 시각적 단서 약함.</b> `<Badge variant="outline" className="font-normal">{props.sceneHeading}</Badge>`이 outline + font-normal로 표시되어 다른 chip과 시각적 위계가 없습니다. <span class="cite">src/routes/voices.tsx:151-153 (scene heading badge)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>합성 버튼이 "최초 합성" / "재생성"으로 다른 variant(default vs outline)이지만 라벨이 같아 보기 모호.</b> `<Button size="sm" variant={audio ? "outline" : "default"}>`만 분기되고, 라벨 텍스트는 `t("voices.synthesize")`로 동일. <span class="cite">src/routes/voices.tsx:165-168 (button variant only)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>대사 텍스트가 line-clamp 없음 — 카드 height가 들쭉날쭉.</b> `<p className="mt-0.5 text-sm text-foreground">{props.text}</p>` (line 155) 가 그대로 wrap. <span class="cite">src/routes/voices.tsx:155 (no line-clamp)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>캐릭터 ID를 <b>실제 캐릭터 display name + avatar</b>로 매핑 (lookdev.characters에서 lookup).</li>
+      <li>상단 <b>그룹핑 토글</b>: "캐릭터별" / "씬별" + "미합성 43" 필터.</li>
+      <li>각 캐릭터 섹션에 <b>avatar circle</b> + "N/M 완료" badge + "모두 합성" 일괄 CTA.</li>
+      <li>scene heading badge를 <b>primary 톤</b>으로 강조.</li>
+      <li>대사 텍스트 <b>line-clamp-2</b> + hover 시 expand.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-08">
+  <div class="screen-head">
+    <div class="num">08</div>
+    <div>
+      <h3>Music</h3>
+      <div class="sub">씬/무드/장르/템포/가사로 BGM 생성. cover + track library 포함.</div>
+    </div>
+    <div class="route">src/routes/music.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>음악 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div><h1 class="mh1">음악</h1><div style="font-size:10px;color:#8a83a3">씬에 맞는 BGM과 가사를 생성하세요</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mt">음악 생성</div>
+                <div class="md">씬/무드/장르/템포로 BGM 만들기</div>
+
+                <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">씬 선택</div><div class="minp">전체 ▾</div></div>
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">무드 (최대 3개)</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:3px">
+                      <span class="mtag">긴장감</span><span class="mtag">우울</span><span class="mtag act">웅장</span><span class="mtag">신비</span><span class="mtag">로맨틱</span><span class="mtag">밝음</span><span class="mtag">장난스러움</span><span class="mtag">몽환</span><span class="mtag">어두움</span><span class="mtag">희망</span><span class="mtag">불길</span><span class="mtag">고요</span>
+                    </div>
+                  </div>
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">장르</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:3px">
+                      <span class="mtag">오케스트라</span><span class="mtag act">일렉트로닉</span><span class="mtag">어쿠스틱</span><span class="mtag">앰비언트</span><span class="mtag">재즈</span><span class="mtag">록</span><span class="mtag">클래식</span>
+                    </div>
+                  </div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>템포</span><b>92 BPM</b></div><div class="mbar" style="margin-top:2px;height:4px"><div style="width:35%;background:#5b39d1"></div></div><div class="mrow bet" style="font-size:8px;color:#8a83a3;margin-top:2px"><span>느림</span><span>빠름</span></div></div>
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">프롬프트 (자동 컴파일)</div>
+                    <textarea class="minp" style="min-height:50px;font-size:10px">cinematic orchestral electronic hybrid, epic mood, 92 BPM, intimate park scene at golden hour</textarea></div>
+                  <div class="mrow bet" style="font-size:10px">
+                    <a class="mbtn ghost sm" style="font-size:10px">✨ 가사 초안 작성</a>
+                    <label class="mrow" style="font-size:10px;gap:4px"><input type="checkbox" checked> instrumental</label>
+                  </div>
+                </div>
+                <div class="mdiv"></div>
+                <div style="text-align:right"><a class="mbtn"><span style="font-size:10px">▶</span> 생성</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">리커버 (musical cover)</div>
+                <div class="md">기존 트랙을 다른 스타일로 재해석</div>
+                <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div class="minp">트랙 선택 ▾</div>
+                  <div class="minp">어떤 분위기로?</div>
+                </div>
+                <div style="margin-top:6px;text-align:right"><a class="mbtn out sm">리커버 생성</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">생성된 트랙</div>
+                <div class="mrow" style="margin-top:6px;align-items:center;gap:8px">
+                  <div style="width:40px;height:40px;background:#f3f1f9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;color:#8a83a3">img</div>
+                  <audio controls style="height:20px;flex:1"></audio>
+                  <a class="mbtn ghost sm" style="font-size:9px">img</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:200px; right:18px" data-n="1" title="무드 chip 12개가 단순 toggle. '3개 max' 제약이 시각적으로 표시 안 됨 — 4번째 클릭 시 무엇이 swap되는지 알 수 없음"></span>
+        <span class="pin m" style="top:430px; right:18px" data-n="2" title="'instrumental' 체크박스가 좌측 '가사 초안 작성'과 같은 줄 — primary CTA와 같은 row에 buried"></span>
+        <span class="pin m" style="top:90px; right:18px" data-n="3" title="씬 선택 드롭다운이 단순 list — '장면에 어울리는 음악 추천' 자동 추천 기능 부재. 사용자가 일일이 무드/장르 고름"></span>
+        <span class="pin" style="top:520px; right:18px" data-n="4" title="리커버(cover) 카드가 '음악 생성' 메인 카드 아래 별도 — 사용자가 처음 진입 시 어디 있는지 모름. track list는 더 아래에 있어 2번 스크롤"></span>
+        <span class="pin l" style="bottom:20px; right:18px" data-n="5" title="가사 패널은 'instrumental off OR lyrics 존재'일 때만 표시 — 첫 진입 시 hidden. 사용자가 가사 기능 존재를 모를 수 있음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>음악 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <!-- 상단: 씬 추천 + 진행 -->
+              <div class="mcard" style="padding:10px 12px;background:linear-gradient(90deg,#ede5fb,#fff);border:1px solid #5b39d1">
+                <div class="mrow bet">
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:#5b39d1">🎵 씬 5개 중 0개에 BGM</div>
+                    <div style="font-size:10px;color:#4f4866">각 씬 무드에 어울리는 트랙을 자동 추천</div>
+                  </div>
+                  <a class="mbtn">씬별 추천 보기 ›</a>
+                </div>
+              </div>
+
+              <!-- tab: 생성 / 리커버 / 트랙 -->
+              <div class="mrow" style="margin-top:12px;gap:4px;border-bottom:1px solid #e3e0ee;padding-bottom:4px">
+                <span class="mtag act" style="background:#5b39d1;color:#fafaff;border-color:#5b39d1">🎼 생성</span>
+                <span class="mtag">🔁 리커버</span>
+                <span class="mtag">💿 트랙 3</span>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div>
+                    <div class="mrow bet" style="font-size:10px"><span>씬</span><a style="color:#5b39d1;cursor:pointer;font-size:9px">전체 ▾</a></div>
+                    <div style="font-size:9px;color:#8a83a3;margin-top:2px">12씬 중 1개 매칭 — 자동 추천</div>
+                  </div>
+                  <div>
+                    <div class="mrow bet" style="font-size:10px"><span>무드 (3/3)</span><a style="color:#5b39d1;cursor:pointer;font-size:9px">초기화</a></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:2px">
+                      <span class="mtag act">긴장감</span>
+                      <span class="mtag act">몽환</span>
+                      <span class="mtag act">친밀</span>
+                      <span class="mtag" style="opacity:0.4">우울</span>
+                      <span class="mtag" style="opacity:0.4">웅장</span>
+                      <span class="mtag" style="opacity:0.4">로맨틱</span>
+                      <span class="mtag" style="opacity:0.4">밝음</span>
+                      <span class="mtag" style="opacity:0.4">장난</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="font-size:10px;color:#8a83a3;margin-bottom:2px">장르</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:3px">
+                      <span class="mtag">오케스트라</span>
+                      <span class="mtag act">일렉트로닉</span>
+                      <span class="mtag">어쿠스틱</span>
+                      <span class="mtag">앰비언트</span>
+                      <span class="mtag">재즈</span>
+                    </div>
+                  </div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>템포</span><b>92 BPM</b></div><div class="mbar" style="margin-top:4px;height:6px"><div style="width:35%;background:#5b39d1"></div></div><div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>느림 (60)</span><span>빠름 (160)</span></div></div>
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">프롬프트 (자동)</div>
+                    <textarea class="minp" style="min-height:40px;font-size:10px">cinematic electronic, tense dreamy intimate, 92 BPM, park scene at golden hour</textarea>
+                    <div style="font-size:9px;color:#5b39d1;margin-top:2px">← 위 chip/scene에서 자동 컴파일됨</div>
+                  </div>
+                  <!-- 가사: 항상 보이고 toggle -->
+                  <div style="background:#f7f6fb;border-radius:6px;padding:8px">
+                    <div class="mrow bet"><b style="font-size:10px">가사</b>
+                      <label class="mrow" style="font-size:9px;gap:4px"><input type="checkbox"> instrumental로 생성</label>
+                    </div>
+                    <div class="mrow" style="gap:4px;margin-top:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">✨ 초안 작성</a>
+                      <a class="mbtn ghost sm" style="font-size:9px">✨ 다듬기</a>
+                    </div>
+                    <textarea class="minp" style="min-height:36px;font-size:9px;margin-top:4px" placeholder="[Verse]&#10;..."></textarea>
+                  </div>
+                </div>
+                <div class="mdiv"></div>
+                <div class="mrow bet"><span style="font-size:9px;color:#8a83a3">💡 92 BPM · 일렉트로닉 · 무드 3</span><a class="mbtn">▶ 생성</a></div>
+              </div>
+
+              <!-- 트랙 라이브러리 (간략) -->
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">💿 트랙 3</div>
+                <div class="mrow" style="margin-top:6px;align-items:center;gap:8px">
+                  <div style="width:36px;height:36px;background:linear-gradient(135deg,#5b39d1,#c98a17);border-radius:4px"></div>
+                  <audio controls style="height:20px;flex:1"></audio>
+                  <a class="mbtn ghost sm" style="font-size:9px">🎨 커버</a>
+                  <a class="mbtn ghost sm" style="font-size:9px">타임라인</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>씬에 어울리는 음악 자동 추천 부재 — 사용자가 무드/장르를 일일이 고름.</b> scene picker는 선택만 가능, scene의 mood/headring에서 자동 추천하는 로직 없습니다. <span class="cite">src/routes/music.tsx:259-275 (scene picker is plain Select, no auto-compile from scene metadata)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>무드 chip 12개 단순 toggle — "3개 max" 제약이 시각적으로 표시 안 됨.</b> `toggleChip` 함수가 4번째 클릭 시 oldest를 swap하지만, 어떤 chip이 swap 대상인지 알 수 없고 4번째 이상 클릭이 처음에는 그냥 추가될 것처럼 보입니다. <span class="cite">src/routes/music.tsx:37-54 (toggleChip / CHIP_MAX=3)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>"instrumental" 체크박스가 primary CTA와 같은 줄 좌측 — 시인성 약함.</b> generate 버튼과 같은 row (404-409)에 있어 "instrumental 끄면 가사 사용" 같은 인과관계가 한 눈에 안 들어옵니다. <span class="cite">src/routes/music.tsx:355-364 (instrumental toggle inline with lyrics draft button), 404-409 (submit row)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>리커버(cover) 카드가 메인 음악 생성 아래 별도 — 첫 진입 사용자가 어디 있는지 모름. track list는 더 아래 있어 2번 스크롤.</b> 두 개의 다른 기능(생성 vs 리커버)이 같은 페이지에 섞여 있고, tab으로 분리되어 있지 않습니다. <span class="cite">src/routes/music.tsx:415-460 (cover card), 463-500 (track list)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>가사 패널은 instrumental=off OR 가사 존재 시에만 표시 — 첫 진입 시 hidden, 가사 기능의 존재 인식이 약함.</b> "가사 초안 작성" 버튼은 항상 보이지만, 실제 textarea는 조건부 렌더링. <span class="cite">src/routes/music.tsx:128 (lyricsVisible logic), 367-401 (conditional lyrics panel)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>상단 <b>"씬별 추천 보기"</b> CTA — 씬 5개에 어울리는 BGM 자동 추천 / 1-click 적용.</li>
+      <li>3개 tab (생성 / 리커버 / 트랙)으로 기능 분리.</li>
+      <li>무드 chip에 <b>"3/3" 카운터</b> + 4번째 chip은 <b>opacity 0.4</b>로 disabled 표시.</li>
+      <li>가사 패널을 <b>항상 펼친 상태</b>로 (collapsible), instrumental 체크박스는 안으로 이동.</li>
+      <li>트랙 라이브러리 항목에 <b>"타임라인" 버튼</b> (씬 env seed와 매칭).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-09">
+  <div class="screen-head">
+    <div class="num">09</div>
+    <div>
+      <h3>Timeline</h3>
+      <div class="sub">비디오/대사/음악/SFX 멀티트랙 에디터. 클립 드래그, 트림, 인스펙터.</div>
+    </div>
+    <div class="route">src/routes/timeline.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Layout</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>타임라인 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div><h1 class="mh1">타임라인</h1><div style="font-size:10px;color:#8a83a3">클립을 배치하고 길이를 조정하세요</div></div>
+                </div>
+                <div class="mrow" style="gap:4px"><a class="mbtn out sm">✨ 자동 조립</a><a class="mbtn">렌더로 ›</a></div>
+              </div>
+
+              <div class="mrow" style="margin-top:8px;gap:4px">
+                <a class="mbtn ghost sm">−</a>
+                <a class="mbtn ghost sm">+</a>
+                <span style="font-size:9px;color:#8a83a3">총 0:38</span>
+              </div>
+
+              <div class="mcard" style="margin-top:8px;padding:0;overflow:hidden">
+                <!-- ruler -->
+                <div style="display:flex;height:18px;border-bottom:1px solid #e3e0ee;background:#f7f6fb">
+                  <div style="width:80px;border-right:1px solid #e3e0ee"></div>
+                  <div style="flex:1;display:flex">
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:2px">0s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:2px">10s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:2px">20s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:2px">30s</div>
+                    <div style="width:60px;font-size:8px;color:#8a83a3;padding:2px">40s</div>
+                  </div>
+                </div>
+                <!-- track rows -->
+                <div style="display:flex;height:36px;border-bottom:1px solid #e3e0ee">
+                  <div style="width:80px;border-right:1px solid #e3e0ee;padding:4px;font-size:9px">🎬 비디오 <span class="mbadge s">3</span></div>
+                  <div style="position:relative;flex:1">
+                    <div style="position:absolute;top:2px;left:8px;height:30px;width:80px;background:#5b39d1;border-radius:3px"></div>
+                    <div style="position:absolute;top:2px;left:96px;height:30px;width:60px;background:#5b39d1;border-radius:3px"></div>
+                  </div>
+                </div>
+                <div style="display:flex;height:36px;border-bottom:1px solid #e3e0ee">
+                  <div style="width:80px;border-right:1px solid #e3e0ee;padding:4px;font-size:9px">🎤 대사 <span class="mbadge">2</span></div>
+                  <div style="position:relative;flex:1">
+                    <div style="position:absolute;top:2px;left:12px;height:30px;width:30px;background:#2f9e51;border-radius:3px"></div>
+                    <div style="position:absolute;top:2px;left:108px;height:30px;width:50px;background:#2f9e51;border-radius:3px"></div>
+                  </div>
+                </div>
+                <div style="display:flex;height:36px">
+                  <div style="width:80px;border-right:1px solid #e3e0ee;padding:4px;font-size:9px">🎵 음악 <span class="mbadge">1</span></div>
+                  <div style="position:relative;flex:1">
+                    <div style="position:absolute;top:2px;left:0;height:30px;width:240px;background:#c98a17;border-radius:3px"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">클립 인스펙터</div>
+                <div class="mdiv"></div>
+                <div class="mgrid2" style="gap:8px">
+                  <div><div style="font-size:9px;color:#8a83a3">시작</div><div style="font-family:ui-monospace,monospace;font-size:10px">1.20s</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">길이</div><div style="font-family:ui-monospace,monospace;font-size:10px">6.00s</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">전환</div><div class="minp">없음 ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">트랙 이동</div><div class="minp">비디오 ▾</div></div>
+                </div>
+                <div class="mdiv"></div>
+                <div style="text-align:right"><a class="mbtn des sm">🗑 클립 삭제</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:90px; right:18px" data-n="1" title="클립 trim handle이 hover 시에만 표시 (opacity 0→100) — 사용자가 처음엔 '어떻게 줄이지?'를 모름"></span>
+        <span class="pin m" style="top:340px; right:18px" data-n="2" title="클립에 의미있는 라벨 부재 — title='asset.id'고 표시가 짧은 ID (예: 5f3a8b21). 무엇인지 모름"></span>
+        <span class="pin m" style="top:140px; right:18px" data-n="3" title="zoom 컨트롤이 + − 만, 현재 zoom% 미표시. 사용자가 0.08px/ms인지 모름"></span>
+        <span class="pin" style="top:80px; right:18px" data-n="4" title="'✨ 자동 조립' 버튼이 어떤 결과를 줄지 명시 안 됨 — 클릭 후 surprise"></span>
+        <span class="pin l" style="top:380px; right:18px" data-n="5" title="ClipInspector가 페이지 하단 — 멀티트랙 중간 클립 선택 시 '클릭 → 스크롤 다운 → 인스펙터 → 위로 스크롤' 왕복"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>타임라인 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div><h1 class="mh1">타임라인</h1><div style="font-size:10px;color:#8a83a3">비디오 3 · 대사 2 · 음악 1 · SFX 0 · 총 0:38</div></div>
+                </div>
+                <div class="mrow" style="gap:4px">
+                  <a class="mbtn out sm" title="대화/영상/음악 자산을 시간순으로 자동 배치">✨ 자동 조립 (영상→대사→음악)</a>
+                  <a class="mbtn">렌더로 ›</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px;padding:6px 10px;display:flex;align-items:center;gap:8px">
+                <div class="mrow" style="gap:2px">
+                  <a class="mbtn ghost sm">−</a>
+                  <span style="font-size:9px;font-weight:600;width:48px;text-align:center;color:#5b39d1">100%</span>
+                  <a class="mbtn ghost sm">+</a>
+                </div>
+                <div class="mdiv" style="flex:1;margin:0;height:1px;background:#e3e0ee;width:1px"></div>
+                <span style="font-size:9px;color:#8a83a3">playhead 0:18</span>
+                <a class="mbtn ghost sm" style="font-size:9px">⏵ 0:00</a>
+              </div>
+
+              <div class="mcard" style="margin-top:8px;padding:0;overflow:hidden">
+                <div style="display:flex;height:20px;border-bottom:1px solid #e3e0ee;background:#f7f6fb">
+                  <div style="width:90px;border-right:1px solid #e3e0ee;padding:4px 6px;font-size:9px;font-weight:600">Track</div>
+                  <div style="flex:1;display:flex;align-items:center">
+                    <div style="position:absolute;left:90px;width:1px;height:108px;background:#c43b2e;z-index:5"></div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:3px">0s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:3px">10s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:3px">20s</div>
+                    <div style="width:60px;border-right:1px solid #e3e0ee;font-size:8px;color:#8a83a3;padding:3px">30s</div>
+                    <div style="width:60px;font-size:8px;color:#8a83a3;padding:3px">40s</div>
+                  </div>
+                </div>
+                <!-- 비디오 트랙 -->
+                <div style="display:flex;height:36px;border-bottom:1px solid #e3e0ee">
+                  <div style="width:90px;border-right:1px solid #e3e0ee;padding:4px 6px;font-size:9px"><b>🎬 비디오</b> <span class="mbadge s">3</span></div>
+                  <div style="position:relative;flex:1">
+                    <!-- 클립 1 -->
+                    <div style="position:absolute;top:2px;left:8px;height:30px;width:80px;background:linear-gradient(135deg,#5b39d1,#8a6ce8);border-radius:3px;display:flex;align-items:center;padding:0 4px;color:#fafaff;font-size:8px;cursor:ew-resize;border-left:3px solid #fafaff" title="#1 와이드 · 6s">
+                      <div style="position:absolute;left:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <div style="position:absolute;right:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <span style="margin-left:5px">#1 와이드</span>
+                    </div>
+                    <!-- 클립 2 -->
+                    <div style="position:absolute;top:2px;left:96px;height:30px;width:60px;background:linear-gradient(135deg,#5b39d1,#8a6ce8);border-radius:3px;display:flex;align-items:center;padding:0 4px;color:#fafaff;font-size:8px;cursor:ew-resize;border-left:3px solid #fafaff" title="#2 미디엄">
+                      <div style="position:absolute;left:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <div style="position:absolute;right:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <span style="margin-left:5px">#2</span>
+                    </div>
+                  </div>
+                </div>
+                <!-- 대사 트랙 -->
+                <div style="display:flex;height:36px;border-bottom:1px solid #e3e0ee">
+                  <div style="width:90px;border-right:1px solid #e3e0ee;padding:4px 6px;font-size:9px"><b>🎤 대사</b> <span class="mbadge">2</span></div>
+                  <div style="position:relative;flex:1">
+                    <div style="position:absolute;top:2px;left:12px;height:30px;width:30px;background:linear-gradient(135deg,#2f9e51,#a8d8b6);border-radius:3px;display:flex;align-items:center;padding:0 4px;color:#fafaff;font-size:8px;cursor:ew-resize;border-left:3px solid #fafaff;border-right:3px solid #fafaff" title="안녕 오래...">
+                      <div style="position:absolute;left:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <div style="position:absolute;right:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <span style="margin-left:5px">은색</span>
+                    </div>
+                    <div style="position:absolute;top:2px;left:108px;height:30px;width:50px;background:linear-gradient(135deg,#2f9e51,#a8d8b6);border-radius:3px;display:flex;align-items:center;padding:0 4px;color:#fafaff;font-size:8px;cursor:ew-resize;border-left:3px solid #fafaff;border-right:3px solid #fafaff" title="10분 정도...">
+                      <div style="position:absolute;left:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <div style="position:absolute;right:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <span style="margin-left:5px">빨강</span>
+                    </div>
+                  </div>
+                </div>
+                <!-- 음악 트랙 -->
+                <div style="display:flex;height:36px">
+                  <div style="width:90px;border-right:1px solid #e3e0ee;padding:4px 6px;font-size:9px"><b>🎵 음악</b> <span class="mbadge">1</span></div>
+                  <div style="position:relative;flex:1">
+                    <div style="position:absolute;top:2px;left:0;height:30px;width:240px;background:linear-gradient(135deg,#c98a17,#f3c4bf);border-radius:3px;display:flex;align-items:center;padding:0 6px;color:#1a1530;font-size:9px;cursor:ew-resize;border-left:3px solid #fafaff;border-right:3px solid #fafaff" title="Epilogue · 92 BPM">
+                      <div style="position:absolute;left:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <div style="position:absolute;right:0;top:0;width:3px;height:100%;background:#fff;opacity:0.8"></div>
+                      <span style="margin-left:5px">Epilogue · 92 BPM</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 클립 인스펙터 (페이지 하단) -->
+              <div class="mcard" style="margin-top:8px">
+                <div class="mrow bet"><div class="mt">선택된 클립 · #1 와이드</div><span class="mbadge p">비디오 트랙</span></div>
+                <div class="mdiv"></div>
+                <div class="mgrid2" style="gap:8px">
+                  <div><div style="font-size:9px;color:#8a83a3">시작</div><div style="font-family:ui-monospace,monospace;font-size:10px">1.20s</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">길이</div><div style="font-family:ui-monospace,monospace;font-size:10px">6.00s</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">전환</div><div class="minp">없음 ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3">트랙 이동</div><div class="minp">비디오 ▾</div></div>
+                </div>
+                <div class="mdiv"></div>
+                <div style="text-align:right"><a class="mbtn des sm">🗑 클립 삭제</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>클립 trim handle이 hover 시에만 표시 — 사용자가 처음에 "어떻게 줄이지?"를 모름.</b> `left/right w-1.5 bg-primary/40 opacity-0 group-hover:opacity-100`로 hover 전 invisible. 마우스를 정확히 클립 양 끝에 가져가야 보입니다. <span class="cite">src/routes/timeline.tsx:385-387 (left trim handle), 396-399 (right trim handle)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>클립에 의미있는 라벨 부재 — title에 asset.id만, 표시가 짧은 ID 또는 비디오 썸네일.</b> `<span className="truncate px-1.5 text-[10px] text-muted-foreground">{asset?.id.slice(0, 8) ?? clip.id.slice(0, 8)}</span>` (line 391-393). <span class="cite">src/routes/timeline.tsx:388-394 (clip label rendering)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>zoom 컨트롤이 + − 만, 현재 zoom% 미표시. 사용자가 0.08 px/ms 인지 모름.</b> `<Button variant="ghost" size="sm" onClick={() => setScale((s) => Math.max(0.02, s / 1.4))}>` <ZoomOut /> 만 있고, scale 값은 페이지 어디에도 표시되지 않습니다. <span class="cite">src/routes/timeline.tsx:181-191 (zoom controls)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>"✨ 자동 조립" 버튼이 어떤 결과를 줄지 명시 안 됨 — 클릭 후 surprise.</b> `handleAssemble = () => commit(autoAssemble(project))` 호출만 있고, preview/dry-run/undo 없음. <span class="cite">src/routes/timeline.tsx:147-149 (handleAssemble), 171-174 (button)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>ClipInspector가 페이지 하단 — 멀티트랙 중간 클립 선택 시 "클릭 → 스크롤 다운 → 인스펙터 → 위로 스크롤" 왕복.</b> `<Card className="mt-4">`이 timeline editor 아래에 위치. <span class="cite">src/routes/timeline.tsx:223-232 (ClipInspector at bottom)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>클립 trim handle을 <b>상시 표시</b> (opacity 0.6, hover 1.0) + 양 끝에 명시적 chevron 아이콘.</li>
+      <li>클립 라벨에 <b>shot 번호 + 캐릭터명</b> ("#1 와이드", "은색: 안녕 오래...") 의미 있는 텍스트.</li>
+      <li>zoom 컨트롤에 <b>현재 % 표시</b> (예: "100%") + zoom level 드래그 슬라이더.</li>
+      <li>"자동 조립" 버튼에 <b>tooltip "(영상→대사→음악 순서로 자동 배치)"</b> + undo.</li>
+      <li>클립 인스펙터를 <b>우측 fixed panel</b>로 (현재 트랙 옆) 옮겨 클릭 후 즉시 인스펙트.</li>
+    </ul>
+  </div>
+</section>

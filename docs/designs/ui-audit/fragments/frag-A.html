@@ -1,0 +1,956 @@
+<section class="screen" id="screen-02">
+  <div class="screen-head">
+    <div class="num">02</div>
+    <div>
+      <h3>Projects</h3>
+      <div class="sub">저장된 프로젝트 목록과 새 프로젝트 진입점. 빈 상태/로딩/list 변형.</div>
+    </div>
+    <div class="route">src/routes/projects.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l4"><span class="s">4</span><span class="l">IA</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Layout</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Consistency</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it act"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 프로젝트 선택</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 —</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div>
+                    <h1 class="mh1">프로젝트</h1>
+                    <div style="font-size:10px;color:#8a83a3">저장된 영화를 관리하고 새 프로젝트를 시작하세요</div>
+                  </div>
+                </div>
+                <a class="mbtn"><span style="font-size:10px">＋</span> 새 프로젝트</a>
+              </div>
+
+              <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="mcard">
+                  <div class="mt bet">
+                    <span class="mh3">영화 같은 오후</span>
+                    <span class="mbadge">16:9</span>
+                  </div>
+                  <div class="md">낮은 햇살 아래 공원 벤치에서 두 인물이 만난다. 한 사람은 회색 코트를 입고, 다른 한 사람은 빨간 스카프를 두르고 있다…</div>
+                  <div class="mdiv"></div>
+                  <div class="mrow bet" style="font-size:10px;color:#8a83a3">
+                    <span>24 샷</span>
+                    <span>2026. 6. 30.</span>
+                  </div>
+                  <div class="mdiv"></div>
+                  <div style="text-align:right"><a class="mbtn ghost sm" style="color:#c43b2e">🗑 삭제</a></div>
+                </div>
+                <div class="mcard">
+                  <div class="mt bet">
+                    <span class="mh3">무제 프로젝트</span>
+                    <span class="mbadge">9:16</span>
+                  </div>
+                  <div class="md">아직 시놉시스가 없습니다.</div>
+                  <div class="mdiv"></div>
+                  <div class="mrow bet" style="font-size:10px;color:#8a83a3">
+                    <span>0 샷</span>
+                    <span>2026. 6. 28.</span>
+                  </div>
+                  <div class="mdiv"></div>
+                  <div style="text-align:right"><a class="mbtn ghost sm" style="color:#c43b2e">🗑 삭제</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:18px; right:18px" data-n="1" title="카드 전체가 onClick으로 열림. 삭제 버튼이 카드 안에 있어 hit-area 모호"></span>
+        <span class="pin m" style="top:80px; right:18px" data-n="2" title="'24 샷' 같은 통계가 카드 footer에 작게 — 프로젝트를 열지 않고도 진행도가 한눈에 안 보임"></span>
+        <span class="pin m" style="top:30px; left:200px" data-n="3" title="빈 상태일 때 'common.loading' 한 줄 + 점선 박스 't(project.empty)' — 시각적 위계 없음"></span>
+        <span class="pin l" style="bottom:30px; right:18px" data-n="4" title="삭제 버튼 ghost + 작은 빨간 아이콘 — destructive 가드 부재 (확인 dialog 없음)"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it act"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 프로젝트 선택</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 —</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div>
+                    <h1 class="mh1">프로젝트</h1>
+                    <div style="font-size:10px;color:#8a83a3">저장된 영화를 관리하고 새 프로젝트를 시작하세요 · 2개</div>
+                  </div>
+                </div>
+                <div class="mrow" style="gap:6px">
+                  <span style="font-size:10px;color:#8a83a3">정렬:</span>
+                  <span class="mtag act">최근 수정</span>
+                  <span class="mtag">이름</span>
+                  <a class="mbtn"><span style="font-size:10px">＋</span> 새 프로젝트</a>
+                </div>
+              </div>
+
+              <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="mcard" style="border-left:3px solid #2f9e51">
+                  <div class="mt bet">
+                    <span class="mh3">영화 같은 오후</span>
+                    <span class="mbadge s">진행 중 · 29%</span>
+                  </div>
+                  <div class="md">낮은 햇살 아래 공원 벤치에서 두 인물이 만난다…</div>
+                  <div class="mbar" style="margin-top:8px"><div style="width:29%;background:#2f9e51"></div><div style="width:71%;background:#f3f1f9"></div></div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:#8a83a3;margin-top:4px">
+                    <span>7/24 샷 · 48 대사</span>
+                    <span>2일 전</span>
+                  </div>
+                  <div class="mdiv"></div>
+                  <div class="mrow bet">
+                    <a class="mbtn sm">열기 ›</a>
+                    <a class="mbtn ghost sm" style="color:#c43b2e" title="삭제">🗑</a>
+                  </div>
+                </div>
+                <div class="mcard" style="border-left:3px solid #8a83a3;background:#fafafd">
+                  <div class="mt bet">
+                    <span class="mh3" style="color:#8a83a3">무제 프로젝트</span>
+                    <span class="mbadge">9:16 · 신규</span>
+                  </div>
+                  <div class="md" style="color:#8a83a3;font-style:italic">아직 시놉시스가 없습니다.</div>
+                  <div class="mbar" style="margin-top:8px"><div style="width:100%;background:#f3f1f9"></div></div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;color:#8a83a3;margin-top:4px">
+                    <span>0 샷 · 0 대사</span>
+                    <span>5일 전</span>
+                  </div>
+                  <div class="mdiv"></div>
+                  <div class="mrow bet">
+                    <a class="mbtn out sm">열기 ›</a>
+                    <a class="mbtn ghost sm" style="color:#c43b2e" title="삭제">🗑</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 4건 (H 1 · M 2 · L 1)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>카드 전체가 onClick으로 열림 — 삭제 버튼이 카드 내부에 있어 hit-area가 모호하고 destructive 액션이 가드되지 않음.</b> `onClick={handleOpen}`이 카드 전체에 걸려있고, 삭제 버튼(94-103)은 `e.stopPropagation()`으로만 분리됩니다. 또한 confirm dialog가 없어 즉시 영구 삭제됩니다. <span class="cite">src/routes/projects.tsx:72-104 (Card onClick + delete Button onClick)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>통계(샷/대사 수)가 카드 footer에 작게 묻혀 있어, 목록에서 진행도가 한눈에 안 보임.</b> `t("project.shotCount", { count: p.shotCount })`만 10px 회색으로 표시되어, 어떤 프로젝트가 진행 중이고 어떤 게 신규인지 비교가 어렵습니다. <span class="cite">src/routes/projects.tsx:85-90 (footer stats)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>빈 상태가 "common.loading" 한 줄 + 점선 박스 — 첫 진입 사용자에게 빈 상태의 의도가 약함.</b> loading과 empty가 같은 위치에 다른 텍스트만 표시되며, "여기서 시작하세요" 같은 행동 유도 부재. <span class="cite">src/routes/projects.tsx:61-66 (loading/empty)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>정렬/필터 부재. updatedAt desc 고정.</b> 최근 수정이 가장 위로 오지만, "이름순", "샷 많은 순", "오래된 순" 토글이 없습니다. 프로젝트가 5개 넘어가면 찾기 어려워집니다. <span class="cite">src/routes/projects.tsx:68-107 (no sort state)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>카드에 <b>좌측 컬러 보더 + 진행률 progress bar</b>로 신규/진행중/실패 상태 가시화 (현재 24 샷 같은 숫자만).</li>
+      <li>삭제 버튼을 <b>hover 시에만 표시되는 아이콘</b>으로 변경, 클릭 시 confirm dialog (destructive 가드).</li>
+      <li>정렬 토글(최근/이름/샷수) chip을 헤더 우측에 추가.</li>
+      <li>빈 상태에 "대시보드에서 시작하기" 일러스트 + 새 프로젝트 CTA 강화.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-03">
+  <div class="screen-head">
+    <div class="num">03</div>
+    <div>
+      <h3>Style</h3>
+      <div class="sub">프로젝트 전체의 비주얼 디렉션(매체/팔레트/조명/무드/시대/프리폼). 6개 카드 스택.</div>
+    </div>
+    <div class="route">src/routes/style.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l4"><span class="s">4</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Consistency</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it act"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div>
+                    <h1 class="mh1">비주얼 스타일</h1>
+                    <div style="font-size:10px;color:#8a83a3">모든 생성기에 전달되는 미적 디렉션</div>
+                  </div>
+                </div>
+                <div class="mrow" style="gap:6px"><a class="mbtn ghost sm">↻ 초기화</a><a class="mbtn ghost sm" style="color:#8a83a3">저장</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mt">스타일 프리셋</div>
+                <div class="md">한 번에 적용</div>
+                <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                  <span class="mtag">시네마틱 누아르</span>
+                  <span class="mtag">애니메이션</span>
+                  <span class="mtag">다큐멘터리</span>
+                  <span class="mtag">실험 영화</span>
+                  <span class="mtag">뮤직비디오</span>
+                  <span class="mtag">VHS</span>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">매체</div>
+                <div class="mgrid4" style="margin-top:8px">
+                  <span class="mtag">시네마틱</span>
+                  <span class="mtag act">필름</span>
+                  <span class="mtag">애니</span>
+                  <span class="mtag">수채화</span>
+                  <span class="mtag">3D</span>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">톤 슬라이더</div>
+                <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+                  <div><div class="mrow bet" style="font-size:10px"><span>사실성</span><span>중간</span></div><div class="mbar" style="margin-top:4px"><div style="width:50%;background:#5b39d1"></div></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>온기</span><span>차가움</span></div><div class="mbar" style="margin-top:4px"><div style="width:30%;background:#5b39d1"></div></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>채도</span><span>중간</span></div><div class="mbar" style="margin-top:4px"><div style="width:50%;background:#5b39d1"></div></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>그레인</span><span>중간</span></div><div class="mbar" style="margin-top:4px"><div style="width:50%;background:#5b39d1"></div></div></div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">컬러 / 조명</div>
+                <div class="mgrid2" style="margin-top:8px">
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">팔레트</div><div class="minp">시네마틱 ▾</div></div>
+                  <div><div style="font-size:10px;color:#8a83a3;margin-bottom:2px">조명</div><div class="minp">낮은 키 ▾</div></div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">시네마토그래피 태그</div>
+                <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px">
+                  <span class="mtag act">와이드</span>
+                  <span class="mtag act">클로즈업</span>
+                  <span class="mtag">트래킹</span>
+                  <span class="mtag">핸드헬드</span>
+                  <span class="mtag">천천히 줌인</span>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">무드 태그</div>
+                <div class="mrow" style="margin-top:8px;gap:4px;flex-wrap:wrap">
+                  <span class="mtag s">친밀한 ×</span>
+                  <span class="mtag s">몽환적 ×</span>
+                </div>
+                <div class="mrow" style="margin-top:6px;gap:4px">
+                  <div class="minp" style="flex:1">+ 무드 추가</div>
+                  <a class="mbtn ghost sm">추가</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">시대 / 프리폼</div>
+                <div class="mgrid2" style="margin-top:8px;gap:8px">
+                  <div class="minp">1980년대 뉴욕</div>
+                  <div class="minp">그레인 필름, 약간의 비네트, 24fps</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:18px; right:18px" data-n="1" title="저장 버튼이 'dirty' 상태에 따라 ghost + 회색. 사용자가 '저장 안 됨' 여부를 한눈에 구분하기 어려움"></span>
+        <span class="pin m" style="top:280px; right:18px" data-n="2" title="4개 slider가 모두 같은 primary 보라색 bar — 어디가 활성 슬라이더인지 모호, 값 표시는 양 끝 라벨만 (left/right 단어만)"></span>
+        <span class="pin m" style="top:520px; right:18px" data-n="3" title="미리보기 카드가 페이지 최하단 — slider/chip 변경 후 즉시 결과 확인이 안 되고 끝까지 스크롤"></span>
+        <span class="pin" style="top:100px; right:18px" data-n="4" title="6개 preset이 단순 chip — hover 전 어떤 결과를 주는지 모름 (시각 미리보기 부재)"></span>
+        <span class="pin l" style="top:430px; right:18px" data-n="5" title="시네마토그래피/무드가 같은 chip 패턴인데 'tag' 의미가 다름 — 시네마토그래피는 shot에 적용, 무드는 전역 분위기. 시각 구분 부재"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it act"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok" style="background:#ede5fb;color:#5b39d1;border-color:#5b39d1">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div>
+                    <h1 class="mh1">비주얼 스타일</h1>
+                    <div style="font-size:10px;color:#c98a17">● 저장되지 않은 변경 5건</div>
+                  </div>
+                </div>
+                <div class="mrow" style="gap:6px"><a class="mbtn ghost sm">↻ 초기화</a><a class="mbtn">저장</a></div>
+              </div>
+
+              <!-- sticky live preview at top -->
+              <div class="mcard" style="margin-top:10px;background:linear-gradient(90deg,#1a1530,#5b39d1);color:#fafaff">
+                <div class="mt" style="color:#fafaff">미리보기 · 현재 컴파일된 프롬프트</div>
+                <div style="font-family:ui-monospace,monospace;font-size:10px;line-height:1.5;margin-top:6px;opacity:0.92">cinematic film. cinematic palette, low-key lighting, intimate mood, grid composition. 1980s New York. grain film, vignette, 24fps. wide shot, close-up. slow zoom-in.</div>
+                <div class="mdiv" style="background:rgba(255,255,255,0.2)"></div>
+                <div class="mrow bet" style="font-size:10px"><span style="opacity:0.7">이 텍스트가 image-01 / music-2.6 / speech에 전달됩니다</span><a style="color:#fafaff;cursor:pointer">전체 보기 ›</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">스타일 프리셋</div>
+                <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                  <div style="border:1px solid #e3e0ee;border-radius:8px;padding:8px;text-align:center;background:linear-gradient(135deg,#1a1530,#5b39d1);color:#fafaff"><div style="font-weight:600;font-size:11px">시네마틱 누아르</div><div style="font-size:9px;opacity:0.7;margin-top:2px">필름 · 낮은 키 · 친밀</div></div>
+                  <div style="border:1px solid #e3e0ee;border-radius:8px;padding:8px;text-align:center;background:linear-gradient(135deg,#ede5fb,#5b39d1);color:#1a1530"><div style="font-weight:600;font-size:11px">애니메이션</div><div style="font-size:9px;color:#4f4866;margin-top:2px">애니 · 비비드 · 가벼움</div></div>
+                  <div style="border:1px solid #e3e0ee;border-radius:8px;padding:8px;text-align:center;background:linear-gradient(135deg,#f3f1f9,#8a83a3);color:#1a1530"><div style="font-weight:600;font-size:11px">다큐멘터리</div><div style="font-size:9px;color:#4f4866;margin-top:2px">사실 · 자연광 · 관찰</div></div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">매체 · 5 옵션</div>
+                <div class="mgrid4" style="margin-top:8px">
+                  <span class="mtag">시네마틱</span>
+                  <span class="mtag act">필름</span>
+                  <span class="mtag">애니</span>
+                  <span class="mtag">수채화</span>
+                  <span class="mtag">3D</span>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">톤 슬라이더 (값: 0.50 / -0.40 / 0.50 / 0.30)</div>
+                <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+                  <div><div class="mrow bet" style="font-size:10px"><span>사실성</span><b>0.50</b></div><div class="mbar" style="margin-top:4px;height:6px"><div style="width:50%;background:#5b39d1"></div></div><div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>양식화</span><span>사실적</span></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>온기</span><b>-0.40</b></div><div class="mbar" style="margin-top:4px;height:6px;background:linear-gradient(90deg,#5b39d1 50%,#c98a17 50%)"><div style="width:30%;background:#1a1530"></div></div><div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>차가움</span><span>따뜻</span></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>채도</span><b>0.50</b></div><div class="mbar" style="margin-top:4px;height:6px"><div style="width:50%;background:#5b39d1"></div></div><div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>차분</span><span>비비드</span></div></div>
+                  <div><div class="mrow bet" style="font-size:10px"><span>그레인</span><b>0.30</b></div><div class="mbar" style="margin-top:4px;height:6px"><div style="width:30%;background:#5b39d1"></div></div><div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>깔끔</span><span>묵직</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>변경 사항에 대한 "저장되지 않음" 시각 단서가 약함.</b> `dirty` 상태일 때 저장 버튼이 단순히 disabled→enabled로만 전환되고, 헤더에는 "저장됨" 같은 표시가 없습니다. 또한 preset을 적용한 직후 사용자는 "이게 preset의 결과인가, 내가 저장한 결과인가"를 구분할 수 없습니다. <span class="cite">src/routes/style.tsx:109-112 (dirty), 169-172 (Save button), 117 (patch clears presetId)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>4개 슬라이더가 모두 같은 primary bar — 현재 값 표시 없이 양 끝 단어만.</b> 사실성/온기/채도/그레인 모두 동일한 보라색 막대이고, 중앙값이 어디인지 시각적으로 모호. 또한 slider 값이 화면에 표시되지 않아 사용자가 "이게 0.3인지 0.7인지" 모릅니다. <span class="cite">src/routes/style.tsx:230-263 (SliderRow × 4), 235-262</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>미리보기 카드가 페이지 최하단 — 변경 → 즉시 피드백 단절.</b> `compileStyleSuffix`/`compileStyleBrief` 결과는 6번째 카드(409-419)에서만 보입니다. 슬라이더/chip 변경 후 "지금 무엇이 컴파일되고 있는지"를 즉시 알 수 없습니다. <span class="cite">src/routes/style.tsx:409-419 (Preview), 230-263 (sliders before it)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>6개 프리셋이 단순 chip — 어떤 결과를 주는지 시각 미리보기 부재.</b> "시네마틱 누아르" / "VHS" / "뮤직비디오" 등 결과가 매우 다른데도 같은 chip입니다. 각 preset에 작은 gradient swatch가 있으면 한눈에 비교됩니다. <span class="cite">src/routes/style.tsx:177-202 (STYLE_PRESETS.map)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>시네마토그래피와 무드 chip이 같은 패턴으로 보이지만 의미가 다름.</b> 시네마토그래피는 샷 단위 적용, 무드는 전역 분위기. 사용자는 두 영역을 구분하기 어렵습니다 (317-336 vs 340-381). <span class="cite">src/routes/style.tsx:317-336 (cinematography), 340-381 (mood)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>헤더에 <b>"● 저장되지 않은 변경 N건"</b> 인디케이터 + dirty 시 primary 저장 버튼 강조.</li>
+      <li>각 slider에 <b>수치 라벨 (예: 0.50)</b>과 6px 얇은 bar + 양 끝 의미 단어.</li>
+      <li>컴파일된 프롬프트를 <b>상단 sticky 미리보기 카드</b>로 옮겨 변경 → 즉시 반영. 보라 그라데이션 배경으로 가시성 ↑.</li>
+      <li>프리셋에 <b>미니 gradient swatch</b> 3-6개 미리보기.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-04">
+  <div class="screen-head">
+    <div class="num">04</div>
+    <div>
+      <h3>Look Dev</h3>
+      <div class="sub">비디오 생성 전 캐릭터/장소 정규화. 캐릭터 카드, 장소 스캐폴딩, 씬 환경 시드.</div>
+    </div>
+    <div class="route">src/routes/lookdev.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div>
+                  <h1 class="mh1">룩 데벨롭먼트</h1>
+                  <div style="font-size:10px;color:#8a83a3">영상 생성 전 캐릭터와 장소를 먼저 정립</div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mt">👤 캐릭터</div>
+                <div class="md">각 캐릭터는 정규 얼굴 이미지를 가져 샷 간 일관성 유지</div>
+
+                <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div class="mcard" style="padding:8px">
+                    <div style="display:flex;gap:8px">
+                      <div style="width:60px;height:60px;border-radius:6px;background:linear-gradient(135deg,#5b39d1,#c98a17);flex-shrink:0"></div>
+                      <div style="flex:1;min-width:0">
+                        <div class="mrow bet"><span class="mh3">은색</span><span class="mbadge">주인공</span></div>
+                        <div class="md" style="font-size:10px">30대 여성, 긴 검은 단발, 차분한 표정</div>
+                      </div>
+                    </div>
+                    <div style="margin-top:6px"><textarea class="minp" style="min-height:36px;font-size:10px">30대 여성, 검은 단발, 차분한 표정, 가죽 자켓, 메탈 프레임 안경</textarea></div>
+                    <div class="mrow" style="margin-top:6px;gap:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">↻ 재생성</a>
+                      <a class="mbtn ghost sm" style="font-size:9px">변형</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#c43b2e">🗑 삭제</a>
+                    </div>
+                  </div>
+                  <div class="mcard" style="padding:8px">
+                    <div style="display:flex;gap:8px">
+                      <div style="width:60px;height:60px;border-radius:6px;background:linear-gradient(135deg,#c43b2e,#2f9e51);flex-shrink:0"></div>
+                      <div style="flex:1;min-width:0">
+                        <div class="mrow bet"><span class="mh3">빨강</span><span class="mbadge">조연</span></div>
+                        <div class="md" style="font-size:10px">40대 남성, 짧은 회색 머리, 해쓱한 인상</div>
+                      </div>
+                    </div>
+                    <div style="margin-top:6px"><textarea class="minp" style="min-height:36px;font-size:10px">40대 남성, 짧은 회색 머리, 야윈 얼굴, 코트</textarea></div>
+                    <div class="mrow" style="margin-top:6px;gap:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">↻ 재생성</a>
+                      <a class="mbtn ghost sm" style="font-size:9px">변형</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#c43b2e">🗑 삭제</a>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mdiv"></div>
+                <div class="mrow" style="gap:6px">
+                  <div class="minp" style="flex:1">캐릭터 이름</div>
+                  <div class="minp" style="flex:2">외형 / 의상 설명</div>
+                </div>
+                <div style="margin-top:6px;text-align:right"><a class="mbtn out sm">＋ 캐릭터 추가</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mt">🌍 장소</div>
+                <div class="md">각 씬의 시각 언어를 고정</div>
+                <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                  <div class="mcard" style="padding:0"><div style="height:60px;background:linear-gradient(135deg,#1a1530,#5b39d1)"></div><div style="padding:6px 8px;font-size:9px;color:#4f4866">도시 공원, 석양, 벤치</div></div>
+                  <div class="mcard" style="padding:0"><div style="height:60px;background:linear-gradient(135deg,#c98a17,#f3c4bf)"></div><div style="padding:6px 8px;font-size:9px;color:#4f4866">낡은 카페, 어두운 조명</div></div>
+                </div>
+                <div style="margin-top:8px;background:#f7f6fb;border-radius:6px;padding:8px">
+                  <div class="mh2" style="margin-top:0;font-size:9px">스캐폴딩</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:3px"><span class="mtag act">실내</span><span class="mtag">실외</span><span class="mtag act">낮</span><span class="mtag">밤</span><span class="mtag">비</span><span class="mtag">안개</span><span class="mtag">도시</span><span class="mtag">자연</span><span class="mtag">친밀</span><span class="mtag">와이드</span><span class="mtag">한산</span><span class="mtag">붐빔</span></div>
+                  <div style="margin-top:6px"><div class="mrow bet" style="font-size:9px"><span>스케일</span><span>0.5</span></div><div class="mbar" style="margin-top:2px;height:4px"><div style="width:50%;background:#5b39d1"></div></div></div>
+                  <div style="margin-top:4px"><div class="mrow bet" style="font-size:9px"><span>군중</span><span>0.3</span></div><div class="mbar" style="margin-top:2px;height:4px"><div style="width:30%;background:#5b39d1"></div></div></div>
+                </div>
+                <div style="margin-top:8px"><textarea class="minp" style="min-height:32px">도시 공원, 벤치, 석양, 도시 외곽</textarea></div>
+                <div style="margin-top:6px;text-align:right"><a class="mbtn out sm">＋ 장소 추가</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:160px; right:18px" data-n="1" title="캐릭터 추가 form이 카드 하단에 묻혀 있음. 캐릭터 0개일 때만 의미 있고, 이미 2개 있으면 스크롤"></span>
+        <span class="pin m" style="top:240px; right:18px" data-n="2" title="스캐폴딩 chip 6+ 행이 한 카드 안에 펼쳐져 — toggle 후 textarea 반영까지 한참, 어떤 chip이 활성인지 시각적 구분 약함"></span>
+        <span class="pin m" style="top:400px; right:18px" data-n="3" title="장소 스캐폴딩 슬라이더 2개가 4px bar로 너무 얇고 값 미표시 — 위치/군중 같은 추상 개념을 직관적으로 못 잡음"></span>
+        <span class="pin" style="top:100px; right:18px" data-n="4" title="헤더 설명이 '각 캐릭터는 정규 얼굴 이미지를 가져 샷 간 일관성 유지' — 개념만, 어떤 step으로 가야 하는지 CTA 부재"></span>
+        <span class="pin l" style="bottom:20px; right:18px" data-n="5" title="씬 환경 시드(SceneEnvironment) 섹션이 별도 카드로 최하단 — Locations 결과로 매핑되지만 사용자 인지 단절"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div>
+                    <h1 class="mh1">룩 데벨롭먼트</h1>
+                    <div style="font-size:10px;color:#8a83a3">캐릭터 2 · 장소 2 · 씬 env 시드 0/12</div>
+                  </div>
+                </div>
+                <a class="mbtn">＋ 캐릭터 추가</a>
+              </div>
+
+              <!-- 캐릭터 카드: 각 카드에 즉시 적용 가능한 스캐폴딩 인라인 -->
+              <div class="mh2">캐릭터</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div class="mcard" style="padding:10px">
+                  <div style="display:flex;gap:10px">
+                    <div style="width:72px;height:72px;border-radius:8px;background:linear-gradient(135deg,#5b39d1,#c98a17);flex-shrink:0;position:relative">
+                      <div style="position:absolute;top:2px;right:2px;width:14px;height:14px;background:#2f9e51;border-radius:50%;border:1px solid #fff"></div>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                      <div class="mrow bet"><span class="mh3">은색</span><span class="mbadge p">주인공</span></div>
+                      <div class="md" style="font-size:10px">30대 여성 · 단발 · 자켓</div>
+                      <!-- 1-row chip strip -->
+                      <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">
+                        <span class="mtag act" style="font-size:8px">30대</span>
+                        <span class="mtag act" style="font-size:8px">여성</span>
+                        <span class="mtag act" style="font-size:8px">단발</span>
+                        <a class="mtag" style="font-size:8px;cursor:pointer">＋ 추가</a>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="margin-top:6px"><textarea class="minp" style="min-height:30px;font-size:10px">30대 여성, 검은 단발, 차분한 표정, 가죽 자켓</textarea></div>
+                  <div class="mdiv"></div>
+                  <div class="mrow bet" style="font-size:9px;color:#8a83a3">
+                    <span>3 변형 · 최종 생성 14초 전</span>
+                    <a class="mbtn ghost sm" style="font-size:9px;color:#c43b2e">🗑</a>
+                  </div>
+                </div>
+                <div class="mcard" style="padding:10px;border-left:3px solid #c98a17">
+                  <div style="display:flex;gap:10px">
+                    <div style="width:72px;height:72px;border-radius:8px;background:linear-gradient(135deg,#c43b2e,#2f9e51);flex-shrink:0"></div>
+                    <div style="flex:1;min-width:0">
+                      <div class="mrow bet"><span class="mh3">빨강</span><span class="mbadge">조연</span></div>
+                      <div class="md" style="font-size:10px">40대 남성 · 회색 단발</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">
+                        <span class="mtag act" style="font-size:8px">40대</span>
+                        <span class="mtag act" style="font-size:8px">남성</span>
+                        <a class="mtag" style="font-size:8px;cursor:pointer">＋ 추가</a>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mdiv"></div>
+                  <div style="font-size:9px;color:#8a83a3">⚠ 정규 얼굴 미생성 — 비디오 생성 전 필요</div>
+                </div>
+              </div>
+
+              <div class="mh2">장소</div>
+              <div class="mcard" style="padding:10px">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
+                  <div class="mcard" style="padding:0"><div style="height:50px;background:linear-gradient(135deg,#1a1530,#5b39d1)"></div><div style="padding:4px 6px;font-size:9px">공원 · 석양</div></div>
+                  <div class="mcard" style="padding:0"><div style="height:50px;background:linear-gradient(135deg,#c98a17,#f3c4bf)"></div><div style="padding:4px 6px;font-size:9px">카페 · 어두움</div></div>
+                  <div style="border:1px dashed #d8d3ea;border-radius:8px;display:flex;align-items:center;justify-content:center;height:74px;color:#8a83a3;font-size:10px;cursor:pointer">＋</div>
+                </div>
+                <!-- scaffolding as collapsed header with summary -->
+                <div class="mrow bet" style="padding:6px 8px;background:#f7f6fb;border-radius:6px">
+                  <div style="font-size:9px;color:#4f4866">스캐폴딩: <b>실내</b> · <b>낮</b> · 스케일 <b>0.5</b> · 군중 <b>0.3</b></div>
+                  <a class="mbtn ghost sm" style="font-size:9px">수정</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>캐릭터 추가 form이 CharactersSection 카드 하단에 묻혀 있어, 이미 캐릭터가 있을 때 신규 추가가 한참 스크롤.</b> form이 `flex flex-col gap-3`로 CharactersSection 마지막에 위치합니다. 사용자가 첫 캐릭터를 만들고 두 번째를 추가하려면 항상 카드 끝까지 스크롤해야 합니다. <span class="cite">src/routes/lookdev.tsx:114-160 (CharactersSection, form at 132-158)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>캐릭터/장소 스캐폴딩 chip이 6+ 행에 펼쳐져 있어 클릭 → textarea 반영까지 한참. 활성 chip의 시각 강도가 약함.</b> 캐릭터 카드의 `showScaffolding` 토글이 켜지면 AGE_BANDS / BUILD_TAGS / GENDER / HAIR / EYE / FEATURE 6행이 펼쳐지고, 클릭 시 `insertChip`으로 텍스트에 추가. 어떤 chip이 이미 선택됐는지 한눈에 안 보입니다. <span class="cite">src/routes/lookdev.tsx:352-407 (CharacterCard scaffolding, 359-405)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>장소 스캐폴딩 슬라이더(scale/population)가 4px 얇은 bar에 값 미표시 — 추상 개념을 잡기 어려움.</b> SliderRow가 양 끝 라벨(친밀/와이드, 한산/붐빔)만 있고 현재 값 표시가 없습니다. 6개 행의 chip + 2개 슬라이더가 한 카드에 압축되어 있어 인지 과부하. <span class="cite">src/routes/lookdev.tsx:616-629 (scale/population sliders), 173-198 (SliderRow)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>페이지 헤더가 "정규 얼굴 이미지를 가져 일관성 유지" — 개념만, 어떤 step으로 가야 하는지 CTA 부재.</b> 첫 진입 사용자가 어디서부터 시작해야 할지 모릅니다. 캐릭터가 0개일 때 빈 상태 + "캐릭터 추가" CTA가 헤더에 있어야 합니다. <span class="cite">src/routes/lookdev.tsx:58-75 (page header), 114-122 (no empty CTA)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>SceneEnvironmentSection이 별도 카드로 페이지 최하단 — Locations 결과로 자동 매핑되지 않음.</b> 사용자가 "장소를 만들면 자동으로 씬에 env seed가 된다"는 흐름을 인지하지 못합니다. env seed 후보 Select도 "씬 헤딩" 텍스트만 보여 어떤 이미지인지 모호. <span class="cite">src/routes/lookdev.tsx:694-758 (SceneEnvironmentSection), 746-748 (SelectItem label is just labelFor)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>헤더 우측에 <b>"+ 캐릭터 추가" primary 버튼</b> 상시 노출 (스크롤 없이 접근).</li>
+      <li>캐릭터 카드에 <b>1-row chip strip</b> (연령/성별/특징 핵심만) + "＋ 추가"로 스캐폴딩 토글. 활성 chip은 primary background.</li>
+      <li>장소 스캐폴딩을 <b>collapsed summary row</b>("실내 · 낮 · 스케일 0.5 · 군중 0.3")로 줄이고 클릭 시 확장.</li>
+      <li>정규 얼굴 미생성 캐릭터에 <b>노란 인디케이터</b> + "비디오 생성 전 필요" 안내.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-05">
+  <div class="screen-head">
+    <div class="num">05</div>
+    <div>
+      <h3>Screenplay (READY view)</h3>
+      <div class="sub">시놉시스 → 액트 → 씬 → 대사/샷 트리. 5 view state 중 READY (생성 완료 후) 만 다룸.</div>
+    </div>
+    <div class="route">src/routes/screenplay.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>각본 <span class="st st-active">●</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <h1 class="mh1">각본</h1>
+                <span class="mbadge s">완료 · 3 act · 12 scene · 24 shot</span>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mrow bet" style="padding:8px 12px">
+                  <div class="mrow" style="font-size:11px"><span>▾</span> 시놉시스</div>
+                  <div class="mrow" style="gap:4px">
+                    <a class="mbtn ghost sm">✎</a>
+                    <a class="mbtn out sm">↻ 재생성</a>
+                  </div>
+                </div>
+                <div style="padding:8px 12px;font-size:11px;color:#4f4866;border-top:1px solid #e3e0ee;line-height:1.5">낮은 햇살 아래 공원 벤치에서 두 인물이 만난다. 한 사람은 회색 코트를 입고…</div>
+              </div>
+
+              <div style="margin-top:14px">
+                <div class="mrow bet">
+                  <div class="mrow" style="font-size:13px;font-weight:700">ACT 1 — 도입</div>
+                  <a class="mbtn ghost sm" style="font-size:9px">✎</a>
+                </div>
+                <div class="mcard" style="margin-top:6px">
+                  <div class="mh2" style="margin-top:0;font-size:9px">SCENE 1 · 공원 · 낮</div>
+                  <div class="md" style="font-size:10px">INT. PARK — DAY</div>
+                  <div style="background:#f7f6fb;border-radius:6px;padding:8px;margin-top:6px">
+                    <div style="font-size:10px;line-height:1.5"><b style="color:#5b39d1">은색</b> <span style="color:#8a83a3">(차분히)</span>: 안녕, 오래 기다렸어?</div>
+                    <div style="font-size:10px;line-height:1.5;margin-top:2px"><b style="color:#5b39d1">빨강</b>: 10분 정도. 괜찮아.</div>
+                  </div>
+                  <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#1 와이드</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s · 1080P</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#2 미디엄</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s · 1080P</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#3 클로즈업</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s · 1080P</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px;border:1px dashed #d8d3ea;color:#8a83a3">＋ 샷 추가</div>
+                  </div>
+                </div>
+
+                <div class="mcard" style="margin-top:8px">
+                  <div class="mh2" style="margin-top:0;font-size:9px">SCENE 2 · 카페 · 어두움</div>
+                  <div style="background:#f7f6fb;border-radius:6px;padding:8px;margin-top:6px">
+                    <div style="font-size:10px;line-height:1.5"><b style="color:#5b39d1">은색</b> (속삭이듯): 이제 말해줘.</div>
+                  </div>
+                  <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#4 미디엄</b><span class="mbadge w">대기</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">t2v · 10s · 1080P</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px;border:1px dashed #d8d3ea;color:#8a83a3">＋</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:14px">
+                <div class="mrow bet">
+                  <div class="mrow" style="font-size:13px;font-weight:700">ACT 2 — 전개</div>
+                  <a class="mbtn ghost sm" style="font-size:9px">✎</a>
+                </div>
+                <div class="mcard" style="margin-top:6px;font-size:10px;color:#8a83a3">SCENE 3 — SCENE 7 · 11 shot</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:90px; right:18px" data-n="1" title="시놉시스 card의 ✎ 아이콘만 — 무엇을 편집하는지 모호. '편집하면 EMPTY로 돌아간다'는 경고도 없음"></span>
+        <span class="pin m" style="top:240px; right:18px" data-n="2" title="ShotCard가 mode/duration/resolution Select 3개를 한 줄에 — 좁아서 텍스트 잘림. 편집 모드 진입 시 인라인 Input 3개도 가로로 늘어남"></span>
+        <span class="pin m" style="top:180px; right:18px" data-n="3" title="재생성 아이콘(Sparkles 3w) 만 노출 — hover 전 무엇인지 모름. tooltip도 title='screenplay.regenerate' 영문 fallback 가능성"></span>
+        <span class="pin" style="top:80px; right:18px" data-n="4" title="페이지 헤더에 '완료 · 3 act · 12 scene · 24 shot' Badge — 다음 단계(샷 생성) 안내 없음"></span>
+        <span class="pin l" style="top:300px; right:18px" data-n="5" title="ACT 2 이하가 collapsed (한 줄 요약만) — 12 scene 중 1/2/3 만 펼쳐져 있어 전체 트리 깊이감이 약함"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>각본 <span class="st st-active">●</span></div>
+            <div class="it"><div class="ic"></div>샷 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-pending">○</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-pending">○</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <!-- 진행 상태 + 다음 단계 -->
+              <div class="mrow bet" style="padding:10px 12px;background:linear-gradient(90deg,#ede5fb,#fff);border:1px solid #5b39d1;border-radius:10px">
+                <div>
+                  <div style="font-size:11px;font-weight:700;color:#5b39d1">각본 확장 완료</div>
+                  <div style="font-size:10px;color:#4f4866;margin-top:2px">3 act · 12 scene · 24 shot · 5 dialogue · 5 character</div>
+                </div>
+                <a class="mbtn">샷 생성 시작 ›</a>
+              </div>
+
+              <div class="mcard" style="margin-top:10px">
+                <div class="mrow bet" style="padding:8px 12px">
+                  <div class="mrow" style="font-size:11px;font-weight:600">시놉시스</div>
+                  <div class="mrow" style="gap:4px">
+                    <a class="mbtn out sm" title="시놉시스 편집 (트리 초기화)">✎ 편집</a>
+                    <a class="mbtn out sm" title="트리 재생성">↻ 재생성</a>
+                  </div>
+                </div>
+                <div style="padding:8px 12px;font-size:11px;color:#4f4866;border-top:1px solid #e3e0ee;line-height:1.5">낮은 햇살 아래 공원 벤치에서 두 인물이 만난다. 한 사람은 회색 코트를 입고…</div>
+              </div>
+
+              <!-- 트리: 좌측 인덱스 + 우측 상세 -->
+              <div style="margin-top:12px;display:grid;grid-template-columns:160px 1fr;gap:10px">
+                <div style="background:#f7f6fb;border-radius:8px;padding:8px;font-size:10px">
+                  <div style="font-weight:700;margin-bottom:4px">ACT 1</div>
+                  <div style="color:#5b39d1;font-weight:600;padding:3px 6px;background:#fff;border-radius:4px">▸ Scene 1 · 공원</div>
+                  <div style="padding:3px 6px">▸ Scene 2 · 카페</div>
+                  <div style="font-weight:700;margin:6px 0 4px">ACT 2</div>
+                  <div style="padding:3px 6px;color:#8a83a3">5 scene · 11 shot</div>
+                  <div style="font-weight:700;margin:6px 0 4px">ACT 3</div>
+                  <div style="padding:3px 6px;color:#8a83a3">5 scene · 6 shot</div>
+                </div>
+                <div class="mcard">
+                  <div class="mrow bet" style="font-size:11px"><b>SCENE 1</b> · 공원 · 낮 <span class="mbadge">3 shots</span></div>
+                  <div style="background:#f7f6fb;border-radius:6px;padding:8px;margin-top:6px">
+                    <div style="font-size:10px;line-height:1.5"><b style="color:#5b39d1">은색</b> <span style="color:#8a83a3">(차분히)</span>: 안녕, 오래 기다렸어?</div>
+                    <div style="font-size:10px;line-height:1.5;margin-top:2px"><b style="color:#5b39d1">빨강</b>: 10분 정도. 괜찮아.</div>
+                  </div>
+                  <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#1 와이드</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#2 미디엄</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s</div>
+                    </div>
+                    <div class="mcard" style="padding:6px;font-size:9px">
+                      <div class="mrow bet"><b>#3 클로즈업</b><span class="mbadge s">완료</span></div>
+                      <div style="font-size:9px;color:#8a83a3;margin-top:2px">i2v · 6s</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>시놉시스 편집이 "트리 전체를 초기화"하는 위험한 액션임이 UI에 표시되지 않음.</b> `onStartEditSynopsis` → 편집 모드 진입 시 EMPTY로 돌아간다는 confirm 경고(`synopsisLocked` 텍스트)가 편집 후 저장 시점에만 표시됩니다. 사용자가 "편집" 아이콘을 누를 때는 무엇이 일어날지 모릅니다. <span class="cite">src/routes/screenplay.tsx:396 (edit button), 413 (synopsisLocked warning only at save)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>ShotCard의 mode/duration/resolution Select 3개가 한 줄 — 좁아서 텍스트 잘림, 편집 모드 시 인라인 Input 3개도 같은 행에 가로 배치.</b> `w-20 text-xs` 트리거가 80px 폭, 3개 합쳐 240px + gap 8px = 256px. ShotCard 폭이 좁으면 잘림. <span class="cite">src/routes/screenplay.tsx:594 (editing form row, mode/shotType/duration/resolution 4 inputs in one row)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>"재생성" 아이콘(Sparkles 3w)만 노출 — hover 전 무엇인지 모름.</b> `<Button size="sm" onClick={onRegenerate} className="ml-2">` 안에 Sparkles + 텍스트 `t("screenplay.regenerate")`이지만, regenerate가 "트리 전체를 다시 만든다"는 점이 명시되지 않습니다. <span class="cite">src/routes/screenplay.tsx:399-402 (regenerate button without confirmation)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>페이지 헤더에 "완료 · 3 act · 12 scene · 24 shot"만 — 다음 단계(샷 생성) 안내 없음.</b> 트리가 완성되었음을 알리지만, "이제 샷을 생성하세요" 같은 액션이 페이지에 없습니다. <span class="cite">src/routes/screenplay.tsx:193-206 (PageHeader, no next-step CTA)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>ACT 2/3가 collapsed (한 줄 요약) — 전체 트리 깊이감이 약하고, 특정 씬으로 점프하기 어려움.</b> `<>{act.scenes.length} scene · N shot</>` 한 줄로 접혀 있어, 12 scene 중 어디로 가야 할지 모릅니다. <span class="cite">src/routes/screenplay.tsx:529-549 (ActSection renders collapsed ACT 2/3 implicitly via outer map + scene map)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>시놉시스 편집 버튼에 <b>title="시놉시스 편집 (트리 초기화)"</b> 명시 + 클릭 시 즉시 confirm dialog.</li>
+      <li>재생성 버튼도 <b>confirm "정말 트리를 다시 생성할까요?"</b> 필수.</li>
+      <li>ShotCard 편집 모드에서 <b>2-row stack</b> (mode/shotType 한 줄, duration/resolution 한 줄).</li>
+      <li>헤더에 <b>"샷 생성 시작 ›" primary CTA</b> + "3 act · 12 scene · 24 shot" 요약을 gradient card로 강조.</li>
+      <li>좌측 <b>씬 인덱스 사이드 패널</b>로 트리 깊이 가시화.</li>
+    </ul>
+  </div>
+</section>

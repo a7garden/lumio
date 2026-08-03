@@ -1,0 +1,1051 @@
+<section class="screen" id="screen-10">
+  <div class="screen-head">
+    <div class="num">10</div>
+    <div>
+      <h3>Render</h3>
+      <div class="sub">FFmpeg로 최종 MP4 렌더. 옵션 그리드 + 결과 비디오 표시.</div>
+    </div>
+    <div class="route">src/routes/render.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l4"><span class="s">4</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Consistency</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>렌더 <span class="st st-active">●</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div><h1 class="mh1">렌더</h1><div style="font-size:10px;color:#8a83a3">최종 영상을 MP4로 출력</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px">
+                <div class="mt">렌더 옵션</div>
+                <div class="md">7개 클립 · 0:38</div>
+                <div class="mgrid2" style="margin-top:10px;gap:8px">
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">해상도</div><div class="minp">1080p ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">FPS</div><div class="minp">24</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">코덱</div><div class="minp">h264 ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">비트레이트</div><div class="minp">8000</div></div>
+                </div>
+                <div class="mdiv"></div>
+                <label class="mrow" style="font-size:10px;gap:6px"><input type="checkbox"> 2-pass 인코딩 (느리지만 효율적)</label>
+                <div class="mdiv"></div>
+                <a class="mbtn" style="opacity:0.5;cursor:not-allowed" title="타임라인이 비어있어 disabled">▶ 렌더링</a>
+                <div style="font-size:9px;color:#8a83a3;margin-top:4px">클립이 0개라 비활성화</div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px;opacity:0.5">
+                <div class="mt">결과 영상</div>
+                <div style="height:80px;background:linear-gradient(135deg,#1a1530,#5b39d1);border-radius:6px;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:20px">🎬</div>
+                <div style="font-size:9px;color:#8a83a3;margin-top:4px">아직 렌더링된 영상이 없습니다</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:200px; right:18px" data-n="1" title="렌더 버튼이 '클립 0개'일 때 disabled — disabled 사유가 tooltip 없음, 작은 '클립이 0개라 비활성화' 텍스트로만"></span>
+        <span class="pin m" style="top:160px; right:18px" data-n="2" title="해상도/FPS/코덱/비트레이트 4개가 2x2 grid. 비트레이트가 FPS 옆인데 의미 카테고리 다름 (해상도·FPS는 비디오 / 코덱·비트레이트는 인코딩)"></span>
+        <span class="pin m" style="top:280px; right:18px" data-n="3" title="twoPass checkbox가 별도 줄에 있는데 — '옵션' 카드 안에 묻혀 있고, primary CTA와 분리되어 있어 무관한 옵션처럼 보임"></span>
+        <span class="pin" style="top:90px; right:18px" data-n="4" title="결과 비디오 카드가 페이지 하단에 미리 disabled 상태 — '어디로 가서 무엇을 확인하나' 명시 부재"></span>
+        <span class="pin l" style="top:80px; right:18px" data-n="5" title="'7개 클립' 카운트가 옵션 카드 description에만 — '현재 이 영상의 총 러닝타임/용량 예상'이 별도 표시 없음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it act"><div class="ic"></div>렌더 <span class="st st-active">●</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mcard" style="padding:10px 12px;background:linear-gradient(90deg,#ede5fb,#fff);border:1px solid #5b39d1">
+                <div class="mrow bet">
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:#5b39d1">7 클립 · 0:38 · ~120MB · ~$0.20</div>
+                    <div style="font-size:10px;color:#4f4866">1080p / 24fps / h264 / 8000kbps · 약 30초 소요</div>
+                  </div>
+                  <a class="mbtn">▶ 렌더링 시작</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">비디오 설정</div>
+                <div class="mgrid2" style="margin-top:8px;gap:8px">
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">해상도</div><div class="minp">1080p ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">FPS</div><div class="minp">24</div></div>
+                </div>
+                <div class="mdiv"></div>
+                <div class="mt" style="font-size:10px">인코딩</div>
+                <div class="mgrid2" style="margin-top:8px;gap:8px">
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">코덱</div><div class="minp">h264 ▾</div></div>
+                  <div><div style="font-size:9px;color:#8a83a3;margin-bottom:2px">비트레이트 (kbps)</div><div class="minp">8000</div></div>
+                </div>
+                <label class="mrow" style="font-size:10px;gap:6px;margin-top:8px"><input type="checkbox"> 2-pass (품질 ↑, 시간 ↑)</label>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">이전 렌더</div>
+                <div style="height:80px;background:linear-gradient(135deg,#1a1530,#5b39d1);border-radius:6px;margin-top:6px;display:flex;align-items:center;justify-content:center;color:#fafaff;font-size:14px">▶ 미리보기</div>
+                <div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:4px">
+                  <span>2026-06-30 14:23 · ~120MB</span>
+                  <a style="color:#5b39d1;cursor:pointer">📁 파일 열기</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>렌더 버튼이 clip count 0일 때 disabled — disabled 사유가 tooltip 없음, '클립이 0개라 비활성화' 보조 텍스트가 흐림.</b> `disabled={busy || clipCount === 0}`로 disabled되지만, 시각적 단서(취약한 9px 회색) 외 명확한 이유 표시 부재. <span class="cite">src/routes/render.tsx:216-219 (render button disabled), 221 (small helper text)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>4개 옵션이 2x2 grid — 비트레이트가 FPS 옆인데 의미 카테고리 다름.</b> resolution/FPS는 비디오 캡처, codec/bitrate는 인코딩. 한 grid에 섞여 있어 "이게 무슨 카테고리?" 혼동. <span class="cite">src/routes/render.tsx:143-206 (2x2 grid)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>twoPass checkbox가 별도 줄 — primary CTA와 분리되어 있어 무관한 옵션처럼 보임.</b> `<label className="flex items-center gap-2 text-sm">` 한 줄로 분리되어 있고, primary `▶ 렌더링` 버튼이 그 아래. <span class="cite">src/routes/render.tsx:207-215 (twoPass), 216-219 (button)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>결과 비디오 카드가 페이지 하단에 미리 disabled 상태 — '어디로 가서 무엇을 확인하나' 명시 부재.</b> 첫 진입 시 `{result && (...)}` (line 223) 안 보이며, 사용자는 렌더 후 어디서 확인하는지 모름. <span class="cite">src/routes/render.tsx:223-234 (result block conditional)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>'7개 클립' 카운트가 옵션 카드 description에만 — 현재 영상의 총 러닝타임/용량 예상이 별도 표시 없음.</b> 사용자가 "이 옵션으로 렌더하면 어떤 크기/시간/비용?" 예측 불가. <span class="cite">src/routes/render.tsx:138-141 (description only count), no size/cost estimate</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>상단 <b>"예상 결과"</b> summary: 7 클립 · 0:38 · ~120MB · ~$0.20 + "약 30초 소요". disabled 시 이 줄이 "먼저 타임라인을 작성하세요"로 변형.</li>
+      <li>옵션 카드를 <b>비디오 설정 / 인코딩</b> 두 섹션으로 구분 (heading + divider).</li>
+      <li>twoPass를 <b>인코딩 섹션 안</b>으로 이동 (현재 별도 줄).</li>
+      <li>"이전 렌더" 카드에 <b>"📁 파일 열기"</b> CTA + 파일 경로/날짜.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-11">
+  <div class="screen-head">
+    <div class="num">11</div>
+    <div>
+      <h3>History</h3>
+      <div class="sub">세이브포인트(버전) 목록과 복구. 최근순.</div>
+    </div>
+    <div class="route">src/routes/history.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l4"><span class="s">4</span><span class="l">IA</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Layout</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Consistency</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-done">✓</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+            <div class="it act"><div class="ic"></div>히스토리</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow">
+                <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                <div><h1 class="mh1">히스토리</h1><div style="font-size:10px;color:#8a83a3">세이브포인트에서 이전 상태로 복구</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:12px;border-left:3px solid #2f9e51">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>각본 확장 후</b> <span class="mbadge s">현재</span></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span>commit: <span style="font-family:ui-monospace,monospace">a3f7c92</span></span>
+                      <span>14:23:08</span>
+                    </div>
+                  </div>
+                  <a class="mbtn out sm" style="opacity:0.5;cursor:not-allowed">↻ 복구</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>샷 12개 생성</b></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span>commit: <span style="font-family:ui-monospace,monospace">b1d4e58</span></span>
+                      <span>13:48:22</span>
+                    </div>
+                  </div>
+                  <a class="mbtn out sm">↻ 복구</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>음악 추가</b></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span>commit: <span style="font-family:ui-monospace,monospace">c92a1f0</span></span>
+                      <span>12:30:01</span>
+                    </div>
+                  </div>
+                  <a class="mbtn out sm">↻ 복구</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:160px; right:18px" data-n="1" title="'현재' badge가 첫 row에만 — 다른 row는 단순히 '복구' 버튼만. 무엇이 다른지 시각적 단서 부족"></span>
+        <span class="pin m" style="top:240px; right:18px" data-n="2" title="commit hash가 7자만 표시. 클릭 시 전체 hash 보기 불가, diff 비교 불가"></span>
+        <span class="pin m" style="top:90px; right:18px" data-n="3" title="savepoint 간 diff 표시 없음 — '음악 추가'에서 복구하면 무엇이 사라지는지 알 수 없음 (위험)"></span>
+        <span class="pin" style="top:260px; right:18px" data-n="4" title="복구 버튼 confirm dialog 없음 — 클릭 즉시 현재 상태 덮어씀 (destructive 가드 부재)"></span>
+        <span class="pin l" style="top:90px; right:18px" data-n="5" title="label이 '각본 확장 후' / '샷 12개 생성' 등 거칠고 모호 — '어떤 변경'이 있었는지 알 수 없음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-done">✓</span></div>
+            <div style="flex:1"></div>
+            <div class="it"><div class="ic"></div>설정</div>
+            <div class="it act"><div class="ic"></div>히스토리</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow">
+                  <div style="width:36px;height:36px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center"><div class="ic" style="width:16px;height:16px"></div></div>
+                  <div><h1 class="mh1">히스토리</h1><div style="font-size:10px;color:#8a83a3">5 세이브포인트 · 2 자동 (10분 간격) · 3 수동</div></div>
+                </div>
+                <a class="mbtn out sm">💾 지금 저장</a>
+              </div>
+
+              <div class="mcard" style="margin-top:10px;border-left:3px solid #2f9e51;background:#f4faf6">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>각본 확장 후</b> <span class="mbadge s">현재</span> <span class="mbadge">수동</span></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span style="font-family:ui-monospace,monospace">a3f7c92</span>
+                      <span>·</span>
+                      <span>14:23:08</span>
+                      <span>·</span>
+                      <span style="color:#2f9e51">+ 12 scene, + 5 character</span>
+                    </div>
+                  </div>
+                  <a class="mbtn ghost sm" style="opacity:0.5;cursor:not-allowed">✓ 현재</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:6px">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>샷 12개 생성</b> <span class="mbadge">수동</span></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span style="font-family:ui-monospace,monospace">b1d4e58</span>
+                      <span>·</span>
+                      <span>13:48:22</span>
+                      <span>·</span>
+                      <span style="color:#c98a17">- 0 scene, + 12 shot, + 3 audio</span>
+                    </div>
+                  </div>
+                  <a class="mbtn out sm">↻ 복구</a>
+                </div>
+                <!-- diff 미리보기 -->
+                <details style="padding:6px 10px;border-top:1px solid #e3e0ee;font-size:9px">
+                  <summary style="cursor:pointer;color:#5b39d1">변경사항 보기 (3 항목)</summary>
+                  <div style="margin-top:4px;font-family:ui-monospace,monospace;font-size:9px;color:#4f4866">
+                    <div>+ Shot #7 #8 #9 i2v 6s 1080P</div>
+                    <div>+ audio/speech/line-3.wav, line-4.wav, line-5.wav</div>
+                    <div>~ lookDev.characters: + 빨강 (40대 남성)</div>
+                  </div>
+                </details>
+              </div>
+
+              <div class="mcard" style="margin-top:6px;opacity:0.85">
+                <div class="mrow bet" style="padding:6px 10px">
+                  <div>
+                    <div class="mrow" style="font-size:11px"><b>음악 추가</b> <span class="mbadge" style="background:#f3f1f9">자동</span></div>
+                    <div class="mrow" style="font-size:9px;color:#8a83a3;gap:8px;margin-top:2px">
+                      <span style="font-family:ui-monospace,monospace">c92a1f0</span>
+                      <span>·</span>
+                      <span>12:30:01</span>
+                      <span>·</span>
+                      <span style="color:#2f9e51">+ 3 audio-music</span>
+                    </div>
+                  </div>
+                  <a class="mbtn out sm">↻ 복구</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>복구 버튼 confirm dialog 없음 — 클릭 즉시 현재 상태 덮어씀 (destructive 가드 부재).</b> `<Button onClick={() => handleRestore(sp.id)}>↻ 복구</Button>`만 호출, confirm 없음. 현재 상태도 자동으로 savepoint로 기록되지 않아 손실 위험. <span class="cite">src/routes/history.tsx:135-152 (restore button, no confirm), 43-61 (handleRestore just calls restoreSavepoint)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>savepoint 간 diff 표시 없음 — '음악 추가'에서 복구하면 무엇이 사라지는지 알 수 없음.</b> `<span className="font-medium">{sp.label}</span>`이 사람이 읽을 수 있는 라벨이지만, "12 scene, 5 character" 같은 구체적 변경 카운트가 없음. <span class="cite">src/routes/history.tsx:110-158 (savepoint row), 116 label only</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>commit hash가 7자만 표시. 클릭 시 전체 hash 보기/복사 불가, diff 비교 불가.</b> `<span className="font-mono">{sp.id.slice(0, 7)}</span>`만 출력. <span class="cite">src/routes/history.tsx:130-132 (commit hash 7 chars)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>"현재" badge가 첫 row에만 — 다른 row는 단순히 '복구' 버튼만. 무엇이 다른지 시각적 단서 부족.</b> `<Badge className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">` 첫 row에만. <span class="cite">src/routes/history.tsx:117-121 (current badge idx===0 only)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>label이 '각본 확장 후' / '샷 12개 생성' 등 거칠고 모호 — 어떤 변경이 있었는지 알 수 없음.</b> 사용자 정의 라벨이거나 자동 라벨 모두 granular 부족. <span class="cite">src/routes/history.tsx:116 (sp.label only)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>복구 버튼 클릭 시 <b>confirm dialog</b>: "현재 상태를 'a3f7c92'로 복구하시겠습니까? 현재 상태는 'a4b8d10'으로 새 세이브포인트에 기록됩니다."</li>
+      <li>각 row에 <b>변경 카운트</b> ("+ 12 scene, + 5 character") + collapsible <b>diff 미리보기</b> (어떤 asset이 추가/삭제됐는지).</li>
+      <li>commit hash <b>클릭 시 전체 hash 복사</b> + hover 시 tooltip.</li>
+      <li>"현재" row에 <b>녹색 좌측 border + 배경</b>로 시각 강조.</li>
+      <li>수동/자동 savepoint 구분 <b>chip</b> (사용자가 만든 vs 자동 10분).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-12">
+  <div class="screen-head">
+    <div class="num">12</div>
+    <div>
+      <h3>Settings</h3>
+      <div class="sub">API 키, 활성 호스트, 프로젝트 로케일, 생성 프리셋, 사용량 원장.</div>
+    </div>
+    <div class="route">src/routes/settings.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Layout</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-done">✓</span></div>
+            <div style="flex:1"></div>
+            <div class="it act"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow"><h1 class="mh1">설정</h1></div>
+
+              <div class="mcard" style="margin-top:12px;padding:14px">
+                <div class="mt">🔑 MiniMax API 키</div>
+                <div class="md">설정한 키는 로컬 secrets.toml에만 저장됩니다</div>
+                <div style="margin-top:8px;background:#f7f6fb;border-radius:6px;padding:6px 8px;font-family:ui-monospace,monospace;font-size:10px">eyJh******************************************xyz</div>
+                <div class="mrow" style="margin-top:8px;gap:6px">
+                  <div class="minp" style="flex:1;font-family:ui-monospace,monospace">새 키 입력…</div>
+                  <a class="mbtn">저장</a>
+                  <a class="mbtn out">삭제</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">서버 · 활성 호스트</div>
+                <div class="md">현재 API 요청이 전송되는 엔드포인트</div>
+                <div style="margin-top:8px;background:#f7f6fb;border-radius:6px;padding:6px 8px;font-family:ui-monospace,monospace;font-size:10px">https://api.MiniMax.com/v1</div>
+                <div style="font-size:9px;color:#8a83a3;margin-top:4px">LUMIO_HOST 환경변수로 변경</div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">🌐 프로젝트 로케일</div>
+                <div class="md">각본/대사 언어</div>
+                <div style="margin-top:8px"><div class="minp" style="width:140px">한국어 ▾</div></div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">🧪 생성 프리셋</div>
+                <div class="md">각 생성 작업의 기본 파라미터</div>
+                <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                  <div class="mcard" style="padding:6px;font-size:9px">image-01 · 16:9 · 1k</div>
+                  <div class="mcard" style="padding:6px;font-size:9px">t2v · 6s · 1080P</div>
+                  <div class="mcard" style="padding:6px;font-size:9px">speech-01 · ko-KR</div>
+                  <div class="mcard" style="padding:6px;font-size:9px">music-2.6 · 92 BPM</div>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">💰 사용량 원장</div>
+                <div class="md">총 $1.42 · 최근 100건</div>
+                <div style="margin-top:8px;font-size:9px;color:#4f4866;font-family:ui-monospace,monospace">
+                  <div class="mrow bet" style="padding:3px 0;border-bottom:1px solid #e3e0ee"><span>06-30 14:23 · image · image-01</span><b>$0.015</b></div>
+                  <div class="mrow bet" style="padding:3px 0;border-bottom:1px solid #e3e0ee"><span>06-30 14:20 · video · t2v</span><b>$0.180</b></div>
+                  <div class="mrow bet" style="padding:3px 0;border-bottom:1px solid #e3e0ee"><span>06-30 14:18 · speech · speech-01</span><b>$0.020</b></div>
+                </div>
+                <div style="font-size:9px;color:#8a83a3;margin-top:4px">100건 초과분은 이 화면에서 더 보이지 않습니다</div>
+              </div>
+
+              <div style="margin-top:12px"><a class="mbtn ghost sm">← 대시보드</a></div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:180px; right:18px" data-n="1" title="API 키 input이 custom border (rounded-md border-input bg-background) — 다른 Input 컴포넌트와 다른 스타일. 일관성 깨짐"></span>
+        <span class="pin m" style="top:260px; right:18px" data-n="2" title="활성 호스트가 monospace 한 줄 — 복사 버튼 없음. 환경변수로 변경 가능하다는 hint만"></span>
+        <span class="pin m" style="top:340px; right:18px" data-n="3" title="사용량 원장이 100건 slice — 그 이상은 영구히 잃힘. '전체 내보내기' / 페이지네이션 없음"></span>
+        <span class="pin" style="top:90px; right:18px" data-n="4" title="'MiniMax 활성 호스트'가 settings에만 있는데 다른 라우트에서 접근 불가 — 대시보드나 token-badge에서 못 봄"></span>
+        <span class="pin l" style="top:420px; right:18px" data-n="5" title="'한도' 상한선이 표시되지 않음 — 얼마나 더 쓸 수 있는지 모름. token-badge의 윈도우 정보도 여기 없음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div class="appframe">
+          <aside class="appside">
+            <div class="logo"><div class="dot"></div><div><div class="nm">Lumio</div><div class="tg">AI 시네마틱 스튜디오</div></div></div>
+            <div class="it"><div class="ic"></div>대시보드</div>
+            <div class="it dis"><div class="ic"></div>프로젝트</div>
+            <div class="gl">파이프라인</div>
+            <div class="it dis"><div class="ic"></div>스타일 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>레퍼런스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>각본 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>샷 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>타임라인 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>보이스 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>음악 <span class="st st-done">✓</span></div>
+            <div class="it dis"><div class="ic"></div>렌더 <span class="st st-done">✓</span></div>
+            <div style="flex:1"></div>
+            <div class="it act"><div class="ic"></div>설정</div>
+          </aside>
+          <div class="appmain">
+            <div class="apphead">
+              <div class="l"><span class="psw">▾ 영화 같은 오후</span></div>
+              <div class="r">
+                <div class="ico bell">🔔</div>
+                <div class="ico">한</div>
+                <div class="ico">◐</div>
+                <div class="tok">🪙 78%</div>
+              </div>
+            </div>
+            <div class="appcontent">
+              <div class="mrow bet">
+                <div class="mrow"><h1 class="mh1">설정</h1></div>
+                <div class="mrow" style="gap:4px"><span class="mbadge w">할당량 78%</span><a class="mbtn ghost sm">↻ 새로고침</a></div>
+              </div>
+
+              <div class="mcard" style="margin-top:10px;padding:14px">
+                <div class="mrow bet"><div class="mt">🔑 MiniMax API 키</div><span class="mbadge s">저장됨</span></div>
+                <div class="md">로컬 secrets.toml에만 저장</div>
+                <div class="mrow" style="margin-top:8px;background:#f7f6fb;border-radius:6px;padding:6px 8px;font-family:ui-monospace,monospace;font-size:10px">
+                  eyJh******************************************xyz
+                  <a style="margin-left:auto;color:#5b39d1;cursor:pointer">📋</a>
+                </div>
+                <div class="mrow" style="margin-top:8px;gap:6px">
+                  <input class="minp" type="password" style="flex:1" placeholder="새 키">
+                  <a class="mbtn">저장</a>
+                  <a class="mbtn out">삭제</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">서버 · 활성 호스트</div>
+                <div class="md">현재 API 요청 엔드포인트 · LUMIO_HOST 환경변수로 변경</div>
+                <div class="mrow" style="margin-top:8px;background:#f7f6fb;border-radius:6px;padding:6px 8px;font-family:ui-monospace,monospace;font-size:10px">
+                  https://api.MiniMax.com/v1
+                  <a style="margin-left:auto;color:#5b39d1;cursor:pointer">📋 복사</a>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">🌐 프로젝트 로케일 · 한국어</div>
+                <div class="md">각본/대사 언어</div>
+                <div class="mrow" style="margin-top:8px;gap:6px">
+                  <span class="mtag act">한국어</span>
+                  <span class="mtag">English</span>
+                </div>
+              </div>
+
+              <div class="mcard" style="margin-top:8px">
+                <div class="mt">💰 사용량 원장 · $1.42 (이번 윈도우)</div>
+                <div class="mbar" style="margin-top:4px"><div style="width:78%;background:#c98a17"></div></div>
+                <div class="mrow bet" style="font-size:9px;color:#8a83a3;margin-top:2px"><span>78% 사용</span><span>$0.40 남음 · 6/30 23:59 리셋</span></div>
+                <div class="mdiv"></div>
+                <div class="mgrid3" style="font-size:9px;gap:6px">
+                  <div class="mcard" style="padding:6px"><div style="color:#8a83a3">image</div><b>$0.42</b></div>
+                  <div class="mcard" style="padding:6px"><div style="color:#8a83a3">video</div><b>$0.85</b></div>
+                  <div class="mcard" style="padding:6px"><div style="color:#8a83a3">speech</div><b>$0.15</b></div>
+                </div>
+                <div class="mdiv"></div>
+                <div class="mrow bet"><span style="font-size:9px;color:#8a83a3">최근 100건 표시 · CSV 내보내기 가능</span><a class="mbtn ghost sm" style="font-size:9px">📥 CSV</a></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>API 키 input이 custom border (rounded-md border-input bg-background) — 다른 Input 컴포넌트(shadcn)와 다른 스타일. 일관성 깨짐.</b> `<input type="password" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />` (line 118-124) — shadcn Input 컴포넌트 미사용. <span class="cite">src/routes/settings.tsx:118-124 (raw input not shadcn Input), 166-189 (locale uses shadcn Select)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>활성 호스트가 monospace 한 줄 — 복사 버튼 없음. 환경변수로 변경 가능하다는 hint만.</b> `<code className="block rounded-md border border-border bg-muted px-3 py-2 text-sm">{host || "…"}</code>` line 147-149. <span class="cite">src/routes/settings.tsx:147-149 (host block)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>사용량 원장이 100건 slice — 그 이상은 영구히 잃힘. '전체 내보내기' / 페이지네이션 없음.</b> `.slice(-100).reverse()` (line 213) — 처음 100건만 보임. <span class="cite">src/routes/settings.tsx:211-228 (slice 100, no export)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>'MiniMax 활성 호스트'가 settings에만 있는데 다른 라우트에서 접근 불가 — 대시보드나 token-badge에서 못 봄.</b> env 변수 기반이라서 in-app UI로는 표시 안 됨. <span class="cite">src/routes/settings.tsx:48-52 (useEffect miniamActiveHost), 138-154 (host card)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>'한도' 상한선이 표시되지 않음 — 얼마나 더 쓸 수 있는지 모름. token-badge의 윈도우 정보도 여기 없음.</b> `t("settings.usageLedger.total", { total: ledgerTotal.toFixed(2) })`만 (line 202) — 한도 / 윈도우 / 리셋 시간 부재. <span class="cite">src/routes/settings.tsx:201-204 (description only total)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>API 키 input을 <b>shadcn Input 컴포넌트</b>로 교체 (다른 input과 일관).</li>
+      <li>활성 호스트 카드에 <b>"📋 복사" 버튼</b>.</li>
+      <li>사용량 원장에 <b>progress bar + 윈도우 리셋 시간 + 카테고리별 breakdown</b> + <b>CSV 내보내기</b> 버튼.</li>
+      <li>헤더에 <b>할당량 % badge</b> + 새로고침 (token-badge와 동기화).</li>
+      <li>로케일을 <b>chip toggle</b> (Select 대신) — 더 명확한 옵션.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-13">
+  <div class="screen-head">
+    <div class="num">13</div>
+    <div>
+      <h3>Notification Bell (Header Popover)</h3>
+      <div class="sub">백그라운드 작업 카탈로그. active/history 탭 + 작업별 cancel/retry/dismiss.</div>
+    </div>
+    <div class="route">src/components/notification/notification-center.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l4"><span class="s">4</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l4"><span class="s">4</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:380px">
+          <!-- 헤더 bell mockup -->
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+            <div style="position:relative;width:32px;height:32px;border-radius:8px;background:#f3f1f9;display:flex;align-items:center;justify-content:center;font-size:14px">🔔
+              <div style="position:absolute;top:-3px;right:-3px;background:#c43b2e;color:#fff;font-size:9px;font-weight:700;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center">3</div>
+            </div>
+          </div>
+          <!-- popover -->
+          <div style="position:relative;margin-left:auto;width:340px;background:#fff;border:1px solid #e3e0ee;border-radius:12px;box-shadow:0 8px 24px rgba(20,15,40,0.1);overflow:hidden">
+            <div style="padding:10px 14px;border-bottom:1px solid #e3e0ee;display:flex;justify-content:space-between">
+              <b style="font-size:12px">알림</b>
+            </div>
+            <div style="display:flex;border-bottom:1px solid #e3e0ee;font-size:11px">
+              <div style="flex:1;padding:6px 10px;font-weight:600;color:#1a1530;border-bottom:2px solid #5b39d1">활성 <span style="background:#ede5fb;color:#5b39d1;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:3px">3</span></div>
+              <div style="flex:1;padding:6px 10px;color:#8a83a3">히스토리</div>
+            </div>
+            <div style="max-height:280px;overflow-y:auto">
+              <div style="padding:8px 12px;border-bottom:1px solid #e3e0ee">
+                <div class="mrow" style="align-items:flex-start;gap:6px">
+                  <div style="width:12px;height:12px;border-radius:50%;background:#5b39d1;margin-top:3px;flex-shrink:0;animation:spin 1s linear infinite">●</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:600">샷 #4 생성 중</div>
+                    <div style="font-size:9px;color:#8a83a3">queued · i2v 6s 1080P</div>
+                    <div class="mbar" style="margin-top:4px"><div style="width:35%;background:#5b39d1"></div></div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">취소</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#5b39d1">보기 ›</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;margin-left:auto">✕</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="padding:8px 12px;border-bottom:1px solid #e3e0ee">
+                <div class="mrow" style="align-items:flex-start;gap:6px">
+                  <div style="width:12px;height:12px;border-radius:50%;background:#c43b2e;margin-top:3px;flex-shrink:0">✗</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:600">음악 생성 실패</div>
+                    <div style="font-size:9px;color:#c43b2e">model timeout 30s</div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">재시도</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#5b39d1">보기 ›</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;margin-left:auto">✕</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="padding:8px 12px;border-bottom:1px solid #e3e0ee">
+                <div class="mrow" style="align-items:flex-start;gap:6px">
+                  <div style="width:12px;height:12px;border-radius:50%;background:#2f9e51;margin-top:3px;flex-shrink:0">✓</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:600">샷 #3 생성 완료</div>
+                    <div style="font-size:9px;color:#8a83a3">succeeded · i2v 6s</div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#5b39d1">보기 ›</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;margin-left:auto">✕</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:18px; right:18px" data-n="1" title="bell 카운트 '3'이 어떤 종류(active vs failed)인지 모름. 빨간 점 하나"></span>
+        <span class="pin m" style="top:200px; right:18px" data-n="2" title="popover max-h-480 (280px list) — active 10건 이상이면 스크롤, 마지막 항목 잘림 위험"></span>
+        <span class="pin m" style="top:240px; right:18px" data-n="3" title="실패 시 '재시도'가 페이지를 여는 것뿐 (line 263-273) — 실제 재시도 안 함. 사용자가 다시 시도하려면 페이지에서 직접"></span>
+        <span class="pin" style="top:360px; right:18px" data-n="4" title="view 버튼이 모든 상태에 표시 (274-281) — active job에 'view'는 의미 불명확 (이미 어디 페이지에 있나?)"></span>
+        <span class="pin l" style="top:200px; right:200px" data-n="5" title="dismiss가 ml-auto (282-290) — 활성 작업의 '취소' 옆에 있어 실수로 누를 수 있음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:380px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+            <div style="position:relative;width:32px;height:32px;border-radius:8px;background:#ede5fb;display:flex;align-items:center;justify-content:center;font-size:14px">🔔
+              <div style="position:absolute;top:-3px;right:-3px;background:#c43b2e;color:#fff;font-size:9px;font-weight:700;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff">2</div>
+            </div>
+            <div style="margin-left:8px;width:32px;height:32px;border-radius:8px;background:#f3f1f9;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#c98a17">⚠1</div>
+          </div>
+
+          <div style="position:relative;margin-left:auto;width:360px;background:#fff;border:1px solid #e3e0ee;border-radius:12px;box-shadow:0 8px 24px rgba(20,15,40,0.1);overflow:hidden">
+            <div style="padding:10px 14px;border-bottom:1px solid #e3e0ee;display:flex;justify-content:space-between;align-items:center">
+              <b style="font-size:12px">알림</b>
+              <span style="font-size:9px;color:#8a83a3">총 3 · 실패 1</span>
+            </div>
+            <div style="display:flex;border-bottom:1px solid #e3e0ee;font-size:11px">
+              <div style="flex:1;padding:6px 10px;font-weight:600;color:#1a1530;border-bottom:2px solid #5b39d1">활성 <span style="background:#ede5fb;color:#5b39d1;font-size:9px;padding:1px 5px;border-radius:8px;margin-left:3px">2</span></div>
+              <div style="flex:1;padding:6px 10px;color:#8a83a3">히스토리 <span style="color:#8a83a3;font-size:9px;margin-left:3px">12</span></div>
+            </div>
+            <div style="max-height:320px;overflow-y:auto">
+              <div style="padding:8px 12px;border-bottom:1px solid #e3e0ee;border-left:3px solid #5b39d1">
+                <div class="mrow" style="align-items:flex-start;gap:6px">
+                  <div style="width:12px;height:12px;border-radius:50%;background:#5b39d1;margin-top:3px;flex-shrink:0">●</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:600">샷 #4 생성 중</div>
+                    <div style="font-size:9px;color:#8a83a3">i2v 6s 1080P · ~25s 남음</div>
+                    <div class="mbar" style="margin-top:4px"><div style="width:35%;background:#5b39d1"></div></div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn ghost sm" style="font-size:9px">취소</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#5b39d1">›</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="padding:8px 12px;border-bottom:1px solid #e3e0ee;border-left:3px solid #c43b2e;background:#fef9f9">
+                <div class="mrow" style="align-items:flex-start;gap:6px">
+                  <div style="width:12px;height:12px;border-radius:50%;background:#c43b2e;margin-top:3px;flex-shrink:0">✗</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:600">음악 생성 실패</div>
+                    <div style="font-size:9px;color:#c43b2e">model timeout 30s</div>
+                    <div class="mrow" style="gap:3px;margin-top:4px">
+                      <a class="mbtn des sm" style="font-size:9px">↻ 다시 시도</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;color:#5b39d1">›</a>
+                      <a class="mbtn ghost sm" style="font-size:9px;margin-left:auto">✕</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="padding:6px 12px;border-top:1px solid #e3e0ee;background:#f7f6fb;text-align:center">
+                <a class="mbtn ghost sm" style="font-size:9px">전체 알림 보기 ›</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>실패 시 '재시도' 버튼이 페이지를 여는 것뿐 — 실제 재시도 안 함. 사용자가 다시 시도하려면 페이지에서 직접.</b> `<button onClick={() => { onView(); }}>` (line 263-273) — 주석도 "for v1, opening the destination page is the closest equivalent." <span class="cite">src/components/notification/notification-center.tsx:259-273 (retry just navigates)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>bell 카운트 '3'이 어떤 종류(active vs failed)인지 모름. 빨간 점 하나에 묶임.</b> count는 active+failed 통합으로 `useJobs((s) => { ... return active.length; })` (line 37-44). <span class="cite">src/components/notification/notification-center.tsx:37-44 (count selector), bell badge at 60-89</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>popover max-h-480 (목록 280px) — active 10건 이상이면 스크롤, 마지막 항목 잘림 위험.</b> `<div className="flex max-h-[480px] flex-col">` (line 105) — `overflow-y-auto` (line 133) 적용. <span class="cite">src/components/notification/notification-center.tsx:105 (popover root), 133 (scroll)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>view 버튼이 모든 상태에 표시 — active job에 'view'는 의미 불명확 (이미 어디 페이지에 있나?).</b> `<button onClick={onView}>...<ExternalLink /> {t("jobs.action.view")}</button>` (line 274-281). <span class="cite">src/components/notification/notification-center.tsx:274-281 (view button always)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>dismiss가 ml-auto (282-290) — 활성 작업의 '취소' 옆에 있어 실수로 누를 수 있음.</b> `{!isActive && !job.dismissed && <button>...{t("jobs.action.dismiss")}</button>}` (line 282-290). <span class="cite">src/components/notification/notification-center.tsx:282-290 (dismiss ml-auto)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>실패 시 <b>"↻ 다시 시도" destructive button</b> + 클릭 시 jobs 카탈로그를 통해 실제 재시도 (viewTargetFor → 페이지 navigate + trigger).</li>
+      <li>bell 카운트를 <b>active 숫자 + failed 경고 아이콘</b> 두 개로 분리.</li>
+      <li>popover 폭 <b>340 → 360px</b> + list max-h 280 → 320px + 푸터 "전체 알림 보기" 링크.</li>
+      <li>view 버튼을 <b>› chevron</b>으로 단순화 (모든 상태에서), dismiss는 <b>completed에서만 우측</b>.</li>
+      <li>실패 항목에 <b>좌측 빨간 border + 연한 빨간 배경</b> 시각 강조.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-14">
+  <div class="screen-head">
+    <div class="num">14</div>
+    <div>
+      <h3>Job Toast (App Shell Overlay)</h3>
+      <div class="sub">작업 완료/실패 1회성 토스트. 우하단.</div>
+    </div>
+    <div class="route">src/components/notification/job-toast.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:280px">
+          <div style="position:absolute;bottom:14px;right:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            <div style="background:#fff;border:1px solid #2f9e51;border-left:3px solid #2f9e51;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(20,15,40,0.08);min-width:200px">
+              <span style="color:#2f9e51;font-size:14px">✓</span>
+              <div style="flex:1">
+                <div style="font-size:11px;font-weight:600">샷 #3 생성 완료</div>
+                <div style="font-size:9px;color:#8a83a3">4초 후 자동 닫힘</div>
+              </div>
+              <span style="color:#8a83a3;cursor:pointer">✕</span>
+            </div>
+            <div style="background:#fff;border:1px solid #c43b2e;border-left:3px solid #c43b2e;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(20,15,40,0.08);min-width:240px">
+              <span style="color:#c43b2e;font-size:14px">✗</span>
+              <div style="flex:1">
+                <div style="font-size:11px;font-weight:600">음악 생성 실패</div>
+                <div style="font-size:9px;color:#c43b2e">model timeout</div>
+              </div>
+              <span style="color:#8a83a3;cursor:pointer">✕</span>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="bottom:60px; right:18px" data-n="1" title="success는 4초 auto-dismiss — 사용자가 못 보고 지나칠 수 있음. toast가 1회성이라 history로 들어가기 전 사라짐"></span>
+        <span class="pin m" style="bottom:18px; right:18px" data-n="2" title="failed는 더 긴 window이지만 'View' CTA 부재 (이전 알림 bell과 다름) — 사용자가 어디로 가야 할지 모름"></span>
+        <span class="pin m" style="top:18px; left:18px" data-n="3" title="토스트가 stacked — 5건 동시 실패 시 마지막 1-2개는 viewport 밖 (max-height 없음)"></span>
+        <span class="pin" style="bottom:60px; right:240px" data-n="4" title="토스트가 click-through — 토스트 뒤의 UI 클릭이 가능해 실수 유발 (pointer-events 없음)"></span>
+        <span class="pin l" style="bottom:80px; right:18px" data-n="5" title="5건 동시 시 stack spacing 6px — 마지막 항목이 OS 메뉴바와 겹칠 가능성 (Mac)"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:280px">
+          <div style="position:absolute;bottom:14px;right:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;max-height:280px;overflow-y:auto">
+            <div style="background:#fff;border:1px solid #2f9e51;border-left:3px solid #2f9e51;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(20,15,40,0.12);min-width:200px;cursor:pointer">
+              <span style="color:#2f9e51;font-size:14px">✓</span>
+              <div style="flex:1">
+                <div style="font-size:11px;font-weight:600">샷 #3 생성 완료</div>
+                <div style="font-size:9px;color:#8a83a3">4초 후 자동 닫힘 · 클릭 시 샷 페이지로</div>
+              </div>
+              <span style="color:#8a83a3;cursor:pointer">✕</span>
+            </div>
+            <div style="background:#fff;border:2px solid #c43b2e;border-left:4px solid #c43b2e;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(196,59,46,0.2);min-width:280px;cursor:pointer">
+              <span style="color:#c43b2e;font-size:14px">✗</span>
+              <div style="flex:1">
+                <div style="font-size:11px;font-weight:600">음악 생성 실패</div>
+                <div style="font-size:9px;color:#c43b2e">model timeout · 클릭 시 음악 페이지에서 재시도</div>
+              </div>
+              <a class="mbtn des sm" style="font-size:9px">↻ 재시도</a>
+              <span style="color:#8a83a3;cursor:pointer">✕</span>
+            </div>
+            <div style="font-size:9px;color:#8a83a3;text-align:right;padding:2px 6px">총 2 · <a style="color:#5b39d1;cursor:pointer">알림 센터 열기</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>success는 4초 auto-dismiss — 사용자가 못 보고 지나칠 수 있음. toast가 1회성이라 history로 들어가기 전 사라짐.</b> `setTimeout` 4초 후 dismiss (line ~64-74). 사용자가 다른 곳에 집중했다 놓치면, jobs history에서만 확인 가능. <span class="cite">src/components/notification/job-toast.tsx:64-74 (auto-dismiss ticking)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>failed는 더 긴 window이지만 'View' CTA 부재 — 사용자가 어디로 가야 할지 모름.</b> ToastCard (line 109-165)는 `onDismiss`만 있고, "view source"나 "retry" 액션 없음. notification-center의 JobListItem과 비대칭. <span class="cite">src/components/notification/job-toast.tsx:109-165 (ToastCard without view action)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>토스트가 stacked — 5건 동시 실패 시 마지막 1-2개는 viewport 밖 (max-height 없음).</b> `<div className="fixed bottom-4 right-4 flex flex-col gap-2 z-50">` line ~79-96 — `max-h` 없음. <span class="cite">src/components/notification/job-toast.tsx:79-96 (container without max-h)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>토스트가 click-through — 토스트 뒤의 UI 클릭이 가능해 실수 유발 (pointer-events 없음).</b> ToastCard에 click 핸들러 없음. <span class="cite">src/components/notification/job-toast.tsx:109-165 (no onClick handler)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>5건 동시 시 stack spacing 6px — 마지막 항목이 OS 메뉴바와 겹칠 가능성 (Mac).</b> `bottom-4` (16px) + max-h 없음. <span class="cite">src/components/notification/job-toast.tsx:79 (bottom-4 + no max-h)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>success를 <b>6초로延长</b> + hover 시 dismiss 일시정지 + 클릭 시 source 페이지로.</li>
+      <li>failed에 <b>"↻ 재시도" destructive button</b> + viewTargetFor로 source navigate (notification-center와 대칭).</li>
+      <li>container에 <b>max-h-280 overflow-y-auto</b> + 푸터 "총 N · 알림 센터 열기".</li>
+      <li>실패 toast는 <b>border 2px + 더 큰 shadow + red glow</b>로 success와 시각 구분.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="screen" id="screen-15">
+  <div class="screen-head">
+    <div class="num">15</div>
+    <div>
+      <h3>Token Badge (Header Dropdown)</h3>
+      <div class="sub">MiniMax 쿼터/플랜 요약. service별 사용량 + 윈도우 + 새로고침.</div>
+    </div>
+    <div class="route">src/components/header/token-badge.tsx</div>
+  </div>
+  <div class="rubric">
+    <div class="cell l3"><span class="s">3</span><span class="l">IA</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Layout</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Placement</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Nav</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Consistency</span></div>
+    <div class="cell l2"><span class="s">2</span><span class="l">Interaction</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">a11y</span></div>
+    <div class="cell l3"><span class="s">3</span><span class="l">Typo</span></div>
+  </div>
+  <div class="compare">
+    <div class="panel">
+      <div class="panel-head cur">현재 (annotated)</div>
+      <div class="panel-body cur">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:380px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+            <div style="background:#fff;border:1px solid #e3e0ee;padding:4px 10px;border-radius:6px;font-size:11px;color:#4f4866;display:flex;align-items:center;gap:4px">🪙 <span>78% 남음</span></div>
+          </div>
+          <div style="position:relative;margin-left:auto;width:288px;background:#fff;border:1px solid #e3e0ee;border-radius:10px;box-shadow:0 8px 24px rgba(20,15,40,0.12);overflow:hidden">
+            <div style="padding:10px 14px;border-bottom:1px solid #e3e0ee">
+              <div style="font-size:10px;color:#8a83a3">Pro Plan</div>
+              <div style="font-size:13px;font-weight:600">토큰 플랜</div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee;display:flex;justify-content:space-between">
+              <div>
+                <div style="font-size:11px;font-weight:600">image-01</div>
+                <div style="font-size:9px;color:#8a83a3">monthly · 6/1–6/30</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:ui-monospace,monospace;font-size:10px">2,140 / 10,000</div>
+                <div style="font-size:9px;color:#8a83a3">6/30 리셋</div>
+              </div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee;display:flex;justify-content:space-between">
+              <div>
+                <div style="font-size:11px;font-weight:600">speech-01</div>
+                <div style="font-size:9px;color:#8a83a3">monthly · 6/1–6/30</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:ui-monospace,monospace;font-size:10px">180 / 500</div>
+                <div style="font-size:9px;color:#c98a17">잔여 64%</div>
+              </div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee;display:flex;justify-content:space-between;background:#fef9f9">
+              <div>
+                <div style="font-size:11px;font-weight:600;color:#c43b2e">video Hailuo</div>
+                <div style="font-size:9px;color:#8a83a3">monthly · 6/1–6/30</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:ui-monospace,monospace;font-size:10px;color:#c43b2e">42 / 50</div>
+                <div style="font-size:9px;color:#c43b2e">잔여 16% (low)</div>
+              </div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee">
+              <div style="font-size:9px;color:#8a83a3">윈도우: 6/1 00:00 – 6/30 23:59</div>
+            </div>
+            <div style="padding:6px 14px">
+              <div class="mrow" style="gap:6px">
+                <a class="mbtn ghost sm" style="font-size:10px;flex:1">↻ 새로고침</a>
+                <a class="mbtn ghost sm" style="font-size:10px;flex:1">설정 열기</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <span class="pin" style="top:18px; right:18px" data-n="1" title="78% 같은 단일 숫자 — 어떤 서비스가 부족한지 모름. video가 16%인데 헤더에는 78%"></span>
+        <span class="pin m" style="top:80px; right:18px" data-n="2" title="isLow일 때 border-destructive (line 72) — 라벨은 그대로 '78%'. 빨간 테두리만 보이고 숫자 변화 없음"></span>
+        <span class="pin m" style="top:300px; right:18px" data-n="3" title="dropdown w-72 (288px) — services 4개 다 표시 시 좁음, 라벨 잘림"></span>
+        <span class="pin" style="top:200px; right:18px" data-n="4" title="'estimating…'이 fetchError 시 한참 표시 — 사용자가 디버깅 어려움. 헤더가 'fetching…'인지 'error'인지 구분 안 됨"></span>
+        <span class="pin l" style="top:300px; right:18px" data-n="5" title="자동 갱신 표시 없음 — last fetched time이 어디에도 없음"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head prop">제안 (redesign)</div>
+      <div class="panel-body prop">
+        <div style="padding:14px;background:#fafafd;position:relative;min-height:380px">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:14px;gap:6px">
+            <div style="background:#ede5fb;border:1px solid #5b39d1;padding:4px 10px;border-radius:6px;font-size:11px;color:#5b39d1;display:flex;align-items:center;gap:4px">🪙 <b>Pro</b> <span style="color:#8a83a3">·</span> <span>78%</span></div>
+            <div style="background:#fdf3f2;border:1px solid #c43b2e;padding:4px 10px;border-radius:6px;font-size:11px;color:#c43b2e;display:flex;align-items:center;gap:4px">⚠ video 16%</div>
+          </div>
+
+          <div style="position:relative;margin-left:auto;width:340px;background:#fff;border:1px solid #e3e0ee;border-radius:10px;box-shadow:0 8px 24px rgba(20,15,40,0.12);overflow:hidden">
+            <div style="padding:10px 14px;border-bottom:1px solid #e3e0ee">
+              <div class="mrow bet">
+                <div>
+                  <div style="font-size:10px;color:#8a83a3">Pro Plan</div>
+                  <div style="font-size:13px;font-weight:600">토큰 플랜 · 22% used</div>
+                </div>
+                <div class="mbar" style="width:80px"><div style="width:22%;background:#5b39d1"></div></div>
+              </div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee">
+              <div class="mrow bet" style="font-size:11px"><b>image-01</b><span style="font-family:ui-monospace,monospace">2,140 / 10,000</span></div>
+              <div class="mbar" style="margin-top:3px;height:4px"><div style="width:21%;background:#2f9e51"></div></div>
+              <div style="font-size:9px;color:#8a83a3;margin-top:2px">월간 · 6/30 23:59 리셋</div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee">
+              <div class="mrow bet" style="font-size:11px"><b>speech-01</b><span style="font-family:ui-monospace,monospace">180 / 500</span></div>
+              <div class="mbar" style="margin-top:3px;height:4px"><div style="width:36%;background:#2f9e51"></div></div>
+              <div style="font-size:9px;color:#8a83a3;margin-top:2px">월간 · 6/30 23:59 리셋</div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee;background:#fef9f9">
+              <div class="mrow bet" style="font-size:11px"><b style="color:#c43b2e">video Hailuo</b><span style="font-family:ui-monospace,monospace;color:#c43b2e">42 / 50</span></div>
+              <div class="mbar" style="margin-top:3px;height:4px"><div style="width:84%;background:#c43b2e"></div></div>
+              <div style="font-size:9px;color:#c43b2e;margin-top:2px">⚠ low · 8 남음 · 이번 주 리셋</div>
+            </div>
+            <div style="padding:8px 14px;border-bottom:1px solid #e3e0ee">
+              <div class="mrow bet" style="font-size:11px"><b>music-2.6</b><span style="font-family:ui-monospace,monospace">8 / 100</span></div>
+              <div class="mbar" style="margin-top:3px;height:4px"><div style="width:8%;background:#2f9e51"></div></div>
+            </div>
+            <div style="padding:6px 14px;border-top:1px solid #e3e0ee;background:#f7f6fb;font-size:9px;color:#8a83a3;display:flex;justify-content:space-between">
+              <span>↻ 14:23:08 (1분 전)</span>
+              <a style="color:#5b39d1;cursor:pointer">자동 새로고침: ON</a>
+            </div>
+            <div style="padding:6px 14px">
+              <div class="mrow" style="gap:6px">
+                <a class="mbtn ghost sm" style="font-size:10px;flex:1">↻ 새로고침</a>
+                <a class="mbtn ghost sm" style="font-size:10px;flex:1">설정 열기</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="findings">
+    <h4>발견 (Findings) — 5건 (H 1 · M 2 · L 2)</h4>
+    <ul class="flist">
+      <li class="h"><span class="b">H</span><div class="bd"><b>78% 같은 단일 숫자 — 어떤 서비스가 부족한지 모름. video가 16%인데 헤더에는 78%.</b> `<span ...>{planName ? \`${planName} · \` : ""}{primaryLabel}</span>` (line 52-64) — primaryLabel이 1개 서비스 요약이고, video처럼 한도가 16%인 경우 헤더에서 알 수 없음. <span class="cite">src/components/header/token-badge.tsx:52-64 (badgeLabel logic), 40-41 (fraction isLow check)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>isLow일 때 border-destructive (line 72) — 라벨은 그대로 '78%'. 빨간 테두리만 보이고 숫자 변화 없음.</b> `<Button variant="outline" size="sm" className={cn(isLow && "border-destructive text-destructive")}>` (line 70-76). <span class="cite">src/components/header/token-badge.tsx:70-76 (trigger button)</span></div></li>
+      <li class="m"><span class="b">M</span><div class="bd"><b>dropdown w-72 (288px) — services 4개 다 표시 시 좁음, 라벨 잘림.</b> `<DropdownMenuContent align="end" className="w-72">` (line 78). <span class="cite">src/components/header/token-badge.tsx:78 (dropdown width)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>'estimating…'이 fetchError 시 한참 표시 — 사용자가 디버깅 어려움. 헤더가 'fetching…'인지 'error'인지 구분 안 됨.</b> `<span ...>{t("header.tokenBadge.quotaApiError", { error: fetchError })}</span>` (line 90-92) — dropdown 안에서만 보임. <span class="cite">src/components/header/token-badge.tsx:88-95 (error display)</span></div></li>
+      <li class="l"><span class="b">L</span><div class="bd"><b>자동 갱신 표시 없음 — last fetched time이 어디에도 없음.</b> `useEffect(() => { void refresh(); }, [refresh])` (line 27-29) — 마운트 시 1회 refresh, 자동 갱신 로직 없음. <span class="cite">src/components/header/token-badge.tsx:27-29 (refresh on mount only)</span></div></li>
+    </ul>
+  </div>
+  <div class="changes">
+    <b>제안 변경 요약</b>
+    <ul>
+      <li>헤더에 <b>두 badge</b>: ① 메인 쿼터 (78% + plan) ② <b>가장 낮은 service 경고</b> ("⚠ video 16%").</li>
+      <li>각 service lane에 <b>4px 얇은 mini progress bar</b> + "X / Y" + "리셋 시간" + low는 빨간색.</li>
+      <li>dropdown 폭 <b>288 → 340px</b>.</li>
+      <li>footer에 <b>last refreshed time</b> + "자동 새로고침: ON/OFF" 토글.</li>
+      <li>플랜 라벨 + 사용률 (Pro Plan · 22% used)을 상단에 progress bar와 함께.</li>
+    </ul>
+  </div>
+</section>
